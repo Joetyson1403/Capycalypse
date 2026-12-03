@@ -38,5 +38,22 @@ LASER_HEIGHT = 16
 LASER_WARNING_TIME = 1
 LASER_ACTIVE_TIME = 1
 
+# Paramètres obstacle météorite (avance à gauche et tombe en diagonale)
+METEOR_WIDTH = 40
+METEOR_HEIGHT = 40
+METEOR_FALL_SPEED = 250  # pixels/s vers le bas
+
+# Paramètres obstacle bombe atomique (tombe tout droit en accélérant)
+BOMB_WIDTH = 40
+BOMB_HEIGHT = 64
+BOMB_GRAVITY = 900  # pixels/s² : la bombe tombe de plus en plus vite
+
+# Paramètres drone laser (en haut de l'écran, tire un rayon vertical)
+DRONE_WIDTH = 64
+DRONE_HEIGHT = 32
+DRONE_SPEED_RATIO = 0.5  # avance 2× moins vite que le décor, pour avoir le temps de tirer
+DRONE_FIRE_PERIOD = 3  # un tir toutes les 3 secondes...
+DRONE_FIRE_DURATION = 1  # ... qui dure 1 seconde
+
 # Vitesse en + du missile (Pour aller + vite que le décor)
 MISSILE_EXCESS_SPEED = 500
