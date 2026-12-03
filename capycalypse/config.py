@@ -21,7 +21,7 @@ PIXELS_PER_METER = 50
 MIN_GAP = 350
 MAX_GAP = 700
 
-# Taille obstacle oiseau
+# Paramètres obstacle oiseau
 BIRD_WIDTH = 48
 BIRD_HEIGHT = 32
 
@@ -29,9 +29,14 @@ BIRD_HEIGHT = 32
 BIRD_PULSATION = 4
 BIRD_AMPLITUDE = 60
 
-# Taille obstacle missile
+# Paramètres obstacle missile
 MISSILE_WIDTH = 80
 MISSILE_HEIGHT = 24
+
+# Paramètres obstacle laser
+LASER_HEIGHT = 16
+LASER_WARNING_TIME = 1
+LASER_ACTIVE_TIME = 1
 
 # Vitesse en + du missile (Pour aller + vite que le décor)
 MISSILE_EXCESS_SPEED = 500

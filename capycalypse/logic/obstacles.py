@@ -37,3 +37,17 @@ class Missile(Obstacle):
 
     def update(self, dt, scroll_speed):
         super().update(dt, scroll_speed+config.MISSILE_EXCESS_SPEED)
+
+
+class Laser(Obstacle):
+    def __init__(self, x, y, width, height):
+        super().__init__(0, y, config.WIDTH, config.LASER_HEIGHT)
+        self.timer = 0
+
+    def update(self, dt, scroll_speed):
+        self.timer += dt
+        if self.timer > config.LASER_WARNING_TIME + config.LASER_ACTIVE_TIME:
+            self.active = False
+
+    def is_dangerous(self):
+        return self.timer >= config.LASER_WARNING_TIME
