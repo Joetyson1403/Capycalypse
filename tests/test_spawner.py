@@ -5,7 +5,7 @@
 import random
 
 from capycalypse import config
-from capycalypse.logic.obstacles import Bird, Missile
+from capycalypse.logic.obstacles import AtomicBomb, Bird, Laser, LaserDrone, Meteor, Missile
 from capycalypse.logic.spawner import Spawner
 
 DT = 1 / 60  # une image à 60 FPS
@@ -91,11 +91,17 @@ def test_les_obstacles_arrivent_sans_fin():
 
 
 def test_un_obstacle_apparait_a_droite():
-    # Agir
-    obstacle = Spawner(random.Random(1)).create_obstacle()
+    # Préparer
+    spawner = Spawner(random.Random(1))
 
-    # Vérifier : il commence hors de l'écran, à droite
-    assert obstacle.x >= config.WIDTH
+    # Agir + vérifier sur 200 obstacles
+    for _ in range(200):
+        obstacle = spawner.create_obstacle()
+        # Exceptions (T28) : le laser couvre tout l'écran, la bombe tombe du haut
+        if isinstance(obstacle, (Laser, AtomicBomb)):
+            continue
+        # Les autres commencent hors de l'écran, à droite
+        assert obstacle.x >= config.WIDTH
 
 
 def test_les_obstacles_restent_dans_l_ecran():
@@ -110,6 +116,10 @@ def test_les_obstacles_restent_dans_l_ecran():
             # Avec l'ondulation, l'oiseau ne doit sortir ni en haut ni dans le sol
             assert obstacle.y - config.BIRD_AMPLITUDE >= 0
             assert obstacle.y + obstacle.height + config.BIRD_AMPLITUDE <= ground_top
+        elif isinstance(obstacle, AtomicBomb):
+            # La bombe part juste au-dessus de l'écran, mais dans sa largeur
+            assert obstacle.y + obstacle.height <= 0
+            assert 0 <= obstacle.x <= config.WIDTH - obstacle.width
         else:
             assert obstacle.y >= 0
             assert obstacle.y + obstacle.height <= ground_top
@@ -125,6 +135,50 @@ def test_il_y_a_des_oiseaux_et_des_missiles():
     # Vérifier : les deux types apparaissent
     assert any(isinstance(o, Bird) for o in obstacles)
     assert any(isinstance(o, Missile) for o in obstacles)
+
+
+def test_les_meteorites_traversent_la_colonne_du_joueur():
+    # Préparer
+    spawner = Spawner(random.Random(42))
+    ground_top = config.HEIGHT - config.GROUND_HEIGHT
+    meteors = []
+    while len(meteors) < 30:
+        obstacle = spawner.create_obstacle()
+        if isinstance(obstacle, Meteor):
+            meteors.append(obstacle)
+
+    # Agir + vérifier : on fait voler chaque météorite jusqu'au x du joueur
+    for meteor in meteors:
+        while meteor.active and meteor.x > config.PLAYER_X:
+            meteor.update(DT, config.START_SPEED)
+        # Elle y arrive encore active, à une hauteur où le joueur peut être
+        assert meteor.active == True
+        assert 0 <= meteor.y <= ground_top
+
+
+def test_le_passage_du_drone_est_dans_la_zone_de_jeu():
+    # Préparer
+    spawner = Spawner(random.Random(42))
+    ground_top = config.HEIGHT - config.GROUND_HEIGHT
+
+    # Agir + vérifier sur 500 obstacles
+    for _ in range(500):
+        obstacle = spawner.create_obstacle()
+        if isinstance(obstacle, LaserDrone):
+            assert obstacle.gap_y > obstacle.y + obstacle.height
+            assert obstacle.gap_y + config.DRONE_GAP_HEIGHT <= ground_top
+
+
+def test_les_6_sortes_d_obstacles_apparaissent():
+    # Préparer
+    spawner = Spawner(random.Random(42))
+
+    # Agir
+    obstacles = [spawner.create_obstacle() for _ in range(200)]
+
+    # Vérifier : chaque sorte apparaît au moins une fois (T28)
+    for obstacle_class in [Bird, Missile, Meteor, AtomicBomb, Laser, LaserDrone]:
+        assert any(type(o) == obstacle_class for o in obstacles)
 
 
 def test_meme_graine_meme_hasard():

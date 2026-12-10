@@ -1,7 +1,10 @@
 # Tests des obstacles (T28).
 # Chaque test suit 3 étapes : préparer, agir, vérifier.
 
+import math
+
 from capycalypse import config
+from capycalypse.logic.entity import Entity
 from capycalypse.logic.obstacles import AtomicBomb, Bird, Laser, LaserDrone, Meteor, Missile
 from capycalypse.logic.world import World
 
@@ -78,6 +81,20 @@ def test_meteorite_avance_a_gauche_et_tombe():
     assert meteor.y > 100
 
 
+def test_meteorite_suit_son_angle():
+    # Préparer : deux météorites, une presque à plat, une très penchée
+    a_plat = Meteor(800, 100, math.radians(10))
+    penchee = Meteor(800, 100, math.radians(45))
+
+    # Agir
+    avancer(a_plat, 0.3)
+    avancer(penchee, 0.3)
+
+    # Vérifier : même avancée à gauche, mais la penchée est descendue plus bas
+    assert a_plat.x == penchee.x
+    assert penchee.y > a_plat.y
+
+
 def test_meteorite_desactivee_sous_l_ecran():
     # Préparer : juste au-dessus du bas de l'écran
     meteor = Meteor(800, config.HEIGHT - 5)
@@ -92,15 +109,18 @@ def test_meteorite_desactivee_sous_l_ecran():
 # ---------- Bombe atomique ----------
 
 def test_bombe_part_du_haut_et_tombe_tout_droit():
-    # Préparer
+    # Préparer : une bombe et un oiseau au même x
     bomb = AtomicBomb(600)
+    bird = Bird(600, 300)
 
     # Agir
     avancer(bomb, 0.5)
+    avancer(bird, 0.5)
 
-    # Vérifier : elle est partie de au-dessus de l'écran et n'a pas bougé à l'horizontale
-    assert bomb.x == 600
+    # Vérifier : elle est partie d'au-dessus de l'écran, elle descend,
+    # et à l'horizontale elle suit juste le décor, comme l'oiseau (aucune vitesse à elle)
     assert bomb.y > -config.BOMB_HEIGHT
+    assert bomb.x == bird.x
 
 
 def test_bombe_accelere():
@@ -132,29 +152,65 @@ def test_bombe_desactivee_sous_l_ecran():
 
 # ---------- Drone laser ----------
 
+def avancer_jusqu_au_tir(drone):
+    # Milieu de la seconde de tir du premier cycle
+    avancer(drone, config.DRONE_FIRE_PERIOD - config.DRONE_FIRE_DURATION / 2)
+
+
 def test_drone_ne_tire_pas_au_debut():
     # Préparer
     drone = LaserDrone(config.WIDTH)
 
     # Agir : rien
 
-    # Vérifier : la hitbox est celle du drone seul
+    # Vérifier : seul le drone peut toucher
     assert drone.is_firing() == False
-    assert drone.hitbox() == (drone.x, drone.y, config.DRONE_WIDTH, config.DRONE_HEIGHT)
+    assert drone.hitboxes() == [drone.hitbox()]
 
 
-def test_drone_hitbox_descend_jusqu_au_sol_pendant_le_tir():
+def test_drone_vise_avant_de_tirer():
     # Préparer
     drone = LaserDrone(config.WIDTH)
 
-    # Agir : on arrive au milieu de la seconde de tir
-    avancer(drone, config.DRONE_FIRE_PERIOD - config.DRONE_FIRE_DURATION / 2)
+    # Agir : un peu avant le début du tir
+    debut_tir = config.DRONE_FIRE_PERIOD - config.DRONE_FIRE_DURATION
+    avancer(drone, debut_tir - config.DRONE_WARNING_TIME / 2)
 
-    # Vérifier : la hitbox va du drone jusqu'au haut du sol
+    # Vérifier : il vise, mais ne tue pas encore
+    assert drone.is_aiming() == True
+    assert drone.is_firing() == False
+    assert drone.hitboxes() == [drone.hitbox()]
+
+
+def test_drone_tire_2_rayons_avec_un_passage():
+    # Préparer
+    drone = LaserDrone(config.WIDTH, 0, gap_y=300)
+
+    # Agir
+    avancer_jusqu_au_tir(drone)
+
+    # Vérifier : drone + 2 rayons ; le haut va du drone au passage, le bas du passage au sol
     ground_top = config.HEIGHT - config.GROUND_HEIGHT
-    x, y, largeur, hauteur = drone.hitbox()
+    haut, bas = drone.beam_rects()
     assert drone.is_firing() == True
-    assert y + hauteur == ground_top
+    assert len(drone.hitboxes()) == 3
+    assert haut[1] == drone.y + drone.height
+    assert haut[1] + haut[3] == 300
+    assert bas[1] == 300 + config.DRONE_GAP_HEIGHT
+    assert bas[1] + bas[3] == ground_top
+
+
+def test_on_passe_dans_le_trou_mais_pas_dans_le_rayon():
+    # Préparer : passage de 300 à 450 px, deux « joueurs » sous le drone
+    drone = LaserDrone(config.WIDTH, 0, gap_y=300)
+    avancer_jusqu_au_tir(drone)
+    centre_x = drone.x + drone.width / 2
+    dans_le_trou = Entity(centre_x - 32, 350, 64, 48)
+    dans_le_rayon = Entity(centre_x - 32, 150, 64, 48)
+
+    # Agir + vérifier
+    assert drone.collides(dans_le_trou) == False
+    assert drone.collides(dans_le_rayon) == True
 
 
 def test_drone_arrete_de_tirer_apres_le_tir():
