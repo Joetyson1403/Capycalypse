@@ -1,0 +1,75 @@
+# Tests des pièces (T22).
+# Chaque test suit 3 étapes : préparer, agir, vérifier.
+# On passe random.Random(42) au Spawner : le hasard est toujours le même, donc les tests aussi.
+
+import random
+
+from capycalypse import config
+from capycalypse.logic.coin import Coin
+from capycalypse.logic.spawner import Spawner
+
+
+def test_une_piece_vaut_1_par_defaut():
+    assert Coin(0, 0).value == 1
+
+
+def test_une_piece_avance_vers_la_gauche():
+    # Préparer
+    coin = Coin(500, 100)
+
+    # Agir : 1 seconde à 400 px/s
+    coin.update(1, 400)
+
+    # Vérifier : elle a reculé de 400 px
+    assert coin.x == 100
+
+
+def test_une_piece_sortie_a_gauche_est_desactivee():
+    # Préparer : une pièce tout au bord gauche
+    coin = Coin(0, 100)
+
+    # Agir : elle avance encore un peu
+    coin.update(1, 400)
+
+    # Vérifier : elle est marquée « à supprimer »
+    assert coin.active is False
+
+
+def test_un_groupe_contient_8_pieces_a_droite():
+    # Agir
+    coins = Spawner(random.Random(42)).create_coin_group()
+
+    # Vérifier : 8 pièces, toutes à droite de l'écran (pas encore visibles)
+    assert len(coins) == 8
+    assert all(c.x >= config.WIDTH for c in coins)
+
+
+def test_les_pieces_restent_dans_l_ecran():
+    # Préparer
+    spawner = Spawner(random.Random(42))
+    ground_top = config.HEIGHT - config.GROUND_HEIGHT
+
+    # Agir + vérifier sur 200 groupes (lignes et vagues)
+    for _ in range(200):
+        for coin in spawner.create_coin_group():
+            assert coin.y >= 0
+            assert coin.y + coin.height <= ground_top
+
+
+def test_il_y_a_des_lignes_et_des_vagues():
+    # Préparer
+    spawner = Spawner(random.Random(42))
+    lines = 0
+    waves = 0
+
+    # Agir : 50 groupes
+    for _ in range(50):
+        heights = {c.y for c in spawner.create_coin_group()}
+        if len(heights) == 1:   # toutes à la même hauteur = ligne
+            lines += 1
+        else:                   # hauteurs différentes = vague
+            waves += 1
+
+    # Vérifier : les deux motifs apparaissent
+    assert lines > 0
+    assert waves > 0
