@@ -15,9 +15,6 @@ LINES = [
     "Appuie pour monter. Relâche pour descendre. Survis.",
 ]
 
-SCROLL_SPEED = 50
-LINE_SPACING = 68
-
 
 class IntroScene(Scene):
     """Scène d'introduction apocalyptique : texte défilant, braises et icônes de touches."""
@@ -118,7 +115,7 @@ class IntroScene(Scene):
 
     def update(self, dt):
         self.time += dt
-        self.y -= SCROLL_SPEED * dt
+        self.y -= config.SCROLL_SPEED * dt
 
         for ember in self.embers:
             ember["y"] -= ember["speed"] * dt
@@ -126,7 +123,7 @@ class IntroScene(Scene):
             if ember["y"] < -10:
                 ember["y"] = config.HEIGHT + 10
 
-        if self.y < -len(LINES) * LINE_SPACING:
+        if self.y < -len(LINES) * config.LINE_SPACING:
             self.start_game()
 
     def handle_event(self, event):
@@ -193,7 +190,7 @@ class IntroScene(Scene):
         screen.blit(bar, (0, bar_y))
 
         # Barre de progression fine en haut du bandeau
-        total_scroll = config.HEIGHT + len(LINES) * LINE_SPACING
+        total_scroll = config.HEIGHT + len(LINES) * config.LINE_SPACING
         progress = max(0.0, min(1.0, (config.HEIGHT - self.y) / total_scroll))
         pygame.draw.rect(screen, (255, 122, 26), (0, bar_y, int(config.WIDTH * progress), 3))
 
@@ -247,7 +244,7 @@ class IntroScene(Scene):
 
         # 4. Lignes de l'histoire avec fondu en haut et près du bandeau du bas
         for i, line in enumerate(LINES):
-            line_y = self.y + i * LINE_SPACING
+            line_y = self.y + i * config.LINE_SPACING
             if line_y < -40 or line_y > config.HEIGHT - 60:
                 continue
 

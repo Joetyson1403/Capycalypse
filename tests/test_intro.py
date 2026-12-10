@@ -4,6 +4,7 @@ os.environ["SDL_VIDEODRIVER"] = "dummy"
 
 import pygame
 
+from capycalypse import config
 from capycalypse.ui.app import App
 from capycalypse.ui.scenes.intro import IntroScene, LINES
 from capycalypse.ui.scenes.play import PlayScene
@@ -33,8 +34,8 @@ def test_espace_passe_l_intro_et_lance_la_partie():
 def test_la_fin_du_texte_lance_la_partie():
     app, intro = make_intro()
     # Fait défiler assez longtemps pour dépasser toutes les lignes
-    total_distance = intro.y + len(LINES) * 68 + 100
-    intro.update(total_distance / 50)
+    total_distance = intro.y + len(LINES) * config.LINE_SPACING + 100
+    intro.update(total_distance / config.SCROLL_SPEED)
     assert app.intro_seen is True
     assert isinstance(app.scene, PlayScene)
 
