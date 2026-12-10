@@ -27,7 +27,10 @@ class PlayScene(Scene):
         
         # Vérifier si game over
         if self.world.game_over == True:
-            self.stop()
+            # Importer la scene Game Over
+            from capycalypse.ui.scenes.game_over import GameOverScene
+            # Changer de scene en GameOverScene
+            self.app.change_scene(GameOverScene(self.app, self.world))
 
     def draw(self, screen):
         self.background.draw(screen)                                       # D'abord le fond (derrière)
