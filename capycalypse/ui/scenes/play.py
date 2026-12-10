@@ -31,6 +31,11 @@ class PlayScene(Scene):
 
     def draw(self, screen):
         self.background.draw(screen)                                       # D'abord le fond (derrière)
+
+        # Les pièces : des ronds jaunes pour l'instant (vrais graphismes en T30)
+        for coin in self.world.coins:
+            pygame.draw.ellipse(screen, (255, 210, 63), (coin.x, coin.y, coin.width, coin.height))
+
         p = self.world.player
         # Pour l'instant, le capybara est un simple rectangle marron.
         pygame.draw.rect(screen, (160, 103, 58), (p.x, p.y, p.width, p.height))   # Puis le capybara (devant)
