@@ -65,3 +65,7 @@ DRONE_BASE_HEIGHT = DRONE_HEIGHT
 
 # Vitesse en + du missile (Pour aller + vite que le décor)
 MISSILE_EXCESS_SPEED = 500
+
+# Scène d'introduction (défilement du lore)
+SCROLL_SPEED = 50
+LINE_SPACING = 68

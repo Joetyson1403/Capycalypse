@@ -10,7 +10,8 @@ class World:
         self.player = Player()
         self.spawner = Spawner()
         self.obstacles = []                   # remplis plus tard par le Spawner (T17)
-        self.coins = []                       # remplis plus tard (T22)
+        self.coins = []                       # les pièces présentes à l'écran (T22)
+        self.coins_collected = 0              # nombre de pièces ramassées pendant la partie (T23)
         self.speed = config.START_SPEED       # vitesse du défilement, en pixels/seconde
         self.distance_px = 0                  # distance parcourue depuis le début
         self.time = 0                         # temps écoulé depuis le début, en secondes
@@ -33,7 +34,18 @@ class World:
 
         # On garde seulement les obstacles encore actifs (pas sortis de l'écran)
         self.obstacles = [o for o in self.obstacles if o.active]   # Fabreique une nouvelle liste avec chaque obstable o de la liste, seulement si o.active est vrai
-        
+
+        # Pièces (T23) : elles avancent, puis on regarde si le joueur les touche
+        for coin in self.coins:
+            coin.update(dt, self.speed)
+            if coin.active and self.player.collides(coin):
+                coin.active = False                       # ramassée : elle disparaît
+                self.coins_collected += coin.value        # le compteur augmente
+                self.events.append("coin")                # pour jouer un son plus tard (T36)
+
+        # On garde seulement les pièces actives (ni ramassées, ni sorties de l'écran)
+        self.coins = [c for c in self.coins if c.active]
+
         # Verif collisions
         for obstacle in self.obstacles:
             if obstacle.is_dangerous() and self.player.collides(obstacle):

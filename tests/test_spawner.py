@@ -17,6 +17,7 @@ class FakeWorld:
     def __init__(self):
         self.speed = config.START_SPEED
         self.obstacles = []
+        self.coins = []  # le Spawner y ajoute les groupes de pièces (T22)
 
 
 def test_pas_d_obstacle_tout_de_suite():
