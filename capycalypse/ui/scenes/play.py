@@ -3,7 +3,7 @@ import pygame
 from capycalypse.logic.world import World
 from capycalypse.ui.background import ScrollingBackground, make_placeholder_background
 from capycalypse.ui.scenes.scene import Scene
-from capycalypse.logic.obstacles import Bird, Missile
+from capycalypse.logic.obstacles import AtomicBomb, Bird, Laser, LaserDrone, Meteor, Missile
 from capycalypse.logic.spawner import Spawner
 
 
@@ -49,6 +49,29 @@ class PlayScene(Scene):
                 pygame.draw.rect(screen, (0, 0, 255), (obstacle.x, obstacle.y, obstacle.width, obstacle.height))
             if(type(obstacle) == Missile):
                 pygame.draw.rect(screen, (255, 0, 0), (obstacle.x, obstacle.y, obstacle.width, obstacle.height))
+            # Rectangles de couleur provisoires, en attendant les images (T28)
+            if(type(obstacle) == Meteor):
+                pygame.draw.rect(screen, (255, 230, 0), (obstacle.x, obstacle.y, obstacle.width, obstacle.height))
+            if(type(obstacle) == AtomicBomb):
+                pygame.draw.rect(screen, (60, 200, 60), (obstacle.x, obstacle.y, obstacle.width, obstacle.height))
+            if(type(obstacle) == Laser):
+                if obstacle.is_warning():
+                    # Avertissement : contour blanc de la zone du rayon, toujours visible (largeur de trait 2 px)
+                    pygame.draw.rect(screen, (255, 255, 255), (obstacle.x, obstacle.y, obstacle.width, obstacle.height), 2)
+                else:
+                    pygame.draw.rect(screen, (255, 0, 80), (obstacle.x, obstacle.y, obstacle.width, obstacle.height))
+            if(type(obstacle) == LaserDrone):
+                # Visée : contour blanc des rayons (trait de 2 px), affiché tant qu'il ne tire pas
+                if obstacle.is_aiming():
+                    for beam in obstacle.beam_rects():
+                        pygame.draw.rect(screen, (255, 255, 255), beam, 2)
+                # Tir : les 2 rayons rouges (exactement les rectangles de collision)
+                if obstacle.is_firing():
+                    for beam in obstacle.beam_rects():
+                        pygame.draw.rect(screen, (255, 0, 80), beam)
+                pygame.draw.rect(screen, (150, 150, 170), (obstacle.x, obstacle.y, obstacle.width, obstacle.height))
+                # Base au sol, toujours affichée : même rectangle gris que le drone
+                pygame.draw.rect(screen, (150, 150, 170), obstacle.base_rect())
     
     def stop(self):
         # TODO : A revoir car pas arret sur image mais création du début de la scène de test
