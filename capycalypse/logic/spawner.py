@@ -1,6 +1,8 @@
+import math
 import random
 
 from capycalypse import config
+from capycalypse.logic.coin import Coin
 from capycalypse.logic.obstacles import Bird, Missile
 
 
@@ -45,3 +47,13 @@ class Spawner:
 
         # Création juste à droite de l'écran (pas encore visible)
         return obstacle_class(config.WIDTH, y)
+
+    # Une ligne ou une vague de 8 pièces
+    def create_coin_group(self):
+        base_y = self.rng.uniform(100, config.HEIGHT - 250)
+        wave = self.rng.random() < 0.5                       # une chance sur deux d'avoir une vague
+        coins = []
+        for i in range(8):
+            y = base_y + math.sin(i * 0.6) * 40 if wave else base_y   # vague : la hauteur suit un sinus
+            coins.append(Coin(config.WIDTH + 50 + i * 40, y))
+        return coins
