@@ -153,33 +153,49 @@ def test_bombe_desactivee_sous_l_ecran():
 # ---------- Drone laser ----------
 
 def avancer_jusqu_au_tir(drone):
-    # Milieu de la seconde de tir du premier cycle
+    # Milieu de la seconde de tir du premier cycle (en mode « toujours actif », il tire déjà)
     avancer(drone, config.DRONE_FIRE_PERIOD - config.DRONE_FIRE_DURATION / 2)
 
 
-def test_drone_ne_tire_pas_au_debut():
+def test_drone_toujours_actif_par_defaut():
     # Préparer
+    drone = LaserDrone(config.WIDTH)
+
+    # Agir : rien, il vient d'apparaître
+
+    # Vérifier : les rayons sont déjà là et tuent
+    assert config.DRONE_ALWAYS_FIRING == True
+    assert drone.is_firing() == True
+    assert len(drone.hitboxes()) == 4
+
+
+def test_drone_a_tirs_reguliers_ne_tire_pas_au_debut(monkeypatch):
+    # Préparer : mode à tirs réguliers
+    monkeypatch.setattr(config, "DRONE_ALWAYS_FIRING", False)
     drone = LaserDrone(config.WIDTH)
 
     # Agir : rien
 
-    # Vérifier : seuls le drone et sa base peuvent toucher
+    # Vérifier : il vise (contour affiché), seuls le drone et sa base peuvent toucher
     assert drone.is_firing() == False
+    assert drone.is_aiming() == True
     assert drone.hitboxes() == [drone.hitbox(), drone.base_rect()]
 
 
-def test_drone_vise_avant_de_tirer():
+def test_drone_a_tirs_reguliers_tire_puis_s_arrete(monkeypatch):
     # Préparer
+    monkeypatch.setattr(config, "DRONE_ALWAYS_FIRING", False)
     drone = LaserDrone(config.WIDTH)
 
-    # Agir : un peu avant le début du tir
-    debut_tir = config.DRONE_FIRE_PERIOD - config.DRONE_FIRE_DURATION
-    avancer(drone, debut_tir - config.DRONE_WARNING_TIME / 2)
+    # Agir + vérifier : il tire pendant la dernière seconde du cycle...
+    avancer_jusqu_au_tir(drone)
+    assert drone.is_firing() == True
+    assert drone.is_aiming() == False
 
-    # Vérifier : il vise, mais les rayons ne tuent pas encore
-    assert drone.is_aiming() == True
+    # ... puis recommence à viser
+    avancer(drone, config.DRONE_FIRE_DURATION / 2 + 0.2)
     assert drone.is_firing() == False
-    assert drone.hitboxes() == [drone.hitbox(), drone.base_rect()]
+    assert drone.is_aiming() == True
 
 
 def test_drone_tire_2_rayons_avec_un_passage():
@@ -224,17 +240,6 @@ def test_on_passe_dans_le_trou_mais_pas_dans_le_rayon():
     # Agir + vérifier
     assert drone.collides(dans_le_trou) == False
     assert drone.collides(dans_le_rayon) == True
-
-
-def test_drone_arrete_de_tirer_apres_le_tir():
-    # Préparer
-    drone = LaserDrone(config.WIDTH)
-
-    # Agir : un peu après la fin du premier tir
-    avancer(drone, config.DRONE_FIRE_PERIOD + 0.2)
-
-    # Vérifier
-    assert drone.is_firing() == False
 
 
 def test_drone_plus_lent_que_le_decor():

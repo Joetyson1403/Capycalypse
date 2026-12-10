@@ -55,13 +55,13 @@ BOMB_GRAVITY = 900  # pixels/s² : la bombe tombe de plus en plus vite
 DRONE_WIDTH = 64
 DRONE_HEIGHT = 32
 DRONE_SPEED_RATIO = 0.5  # avance 2× moins vite que le décor, pour avoir le temps de tirer
+DRONE_ALWAYS_FIRING = True  # True : rayons toujours actifs ; False : tirs réguliers (réglages ci-dessous)
 DRONE_FIRE_PERIOD = 3  # un tir toutes les 3 secondes...
-DRONE_FIRE_DURATION = 1  # ... qui dure 1 seconde
-DRONE_WARNING_TIME = 0.5  # avant le tir, la visée s'affiche pendant 0,5 s
+DRONE_FIRE_DURATION = 1  # ... qui dure 1 seconde (entre deux tirs, le contour des rayons reste affiché)
 DRONE_BEAM_WIDTH = 12  # largeur des rayons
 DRONE_GAP_HEIGHT = 150  # hauteur du passage entre les 2 rayons (le joueur fait 48 px)
-DRONE_BASE_WIDTH = 32  # émetteur posé au sol, d'où part le rayon du bas
-DRONE_BASE_HEIGHT = 16
+DRONE_BASE_WIDTH = DRONE_WIDTH  # base au sol, d'où part le rayon du bas : même taille que le drone
+DRONE_BASE_HEIGHT = DRONE_HEIGHT
 
 # Vitesse en + du missile (Pour aller + vite que le décor)
 MISSILE_EXCESS_SPEED = 500

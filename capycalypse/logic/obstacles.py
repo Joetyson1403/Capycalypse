@@ -125,16 +125,17 @@ class LaserDrone(Obstacle):
         super().update(dt, scroll_speed * config.DRONE_SPEED_RATIO)
         self.timer += dt
 
-    # Tire 1 sec toutes les 3 secondes (pendant la dernière seconde de chaque cycle)
     def is_firing(self):
+        # Mode « toujours actif » : les rayons tuent en permanence
+        if config.DRONE_ALWAYS_FIRING:
+            return True
+        # Sinon : tire 1 sec toutes les 3 secondes (pendant la dernière seconde de chaque cycle)
         time_in_cycle = self.timer % config.DRONE_FIRE_PERIOD
         return time_in_cycle >= config.DRONE_FIRE_PERIOD - config.DRONE_FIRE_DURATION
 
-    # Juste avant le tir, la visée s'affiche : le joueur voit où sera le passage
+    # Quand il ne tire pas, il vise : le contour des rayons reste affiché, le passage est toujours visible
     def is_aiming(self):
-        time_in_cycle = self.timer % config.DRONE_FIRE_PERIOD
-        fire_start = config.DRONE_FIRE_PERIOD - config.DRONE_FIRE_DURATION
-        return fire_start - config.DRONE_WARNING_TIME <= time_in_cycle < fire_start
+        return not self.is_firing()
 
     def base_rect(self):
         # Émetteur posé sur le sol, sous le drone (il avance avec lui), toujours présent

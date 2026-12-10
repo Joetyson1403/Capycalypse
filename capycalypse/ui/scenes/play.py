@@ -53,19 +53,17 @@ class PlayScene(Scene):
                 else:
                     pygame.draw.rect(screen, (255, 0, 80), (obstacle.x, obstacle.y, obstacle.width, obstacle.height))
             if(type(obstacle) == LaserDrone):
-                # Visée : traits fins blancs qui montrent où seront les rayons et le passage
+                # Visée : contour blanc des rayons (trait de 2 px), affiché tant qu'il ne tire pas
                 if obstacle.is_aiming():
-                    for x, y, width, height in obstacle.beam_rects():
-                        pygame.draw.rect(screen, (255, 255, 255), (x + width // 2 - 1, y, 2, height))
+                    for beam in obstacle.beam_rects():
+                        pygame.draw.rect(screen, (255, 255, 255), beam, 2)
                 # Tir : les 2 rayons rouges (exactement les rectangles de collision)
                 if obstacle.is_firing():
                     for beam in obstacle.beam_rects():
                         pygame.draw.rect(screen, (255, 0, 80), beam)
                 pygame.draw.rect(screen, (150, 150, 170), (obstacle.x, obstacle.y, obstacle.width, obstacle.height))
-                # Base au sol, toujours affichée, avec une bande rouge en haut (sortie du rayon du bas)
-                base_x, base_y, base_width, base_height = obstacle.base_rect()
-                pygame.draw.rect(screen, (150, 150, 170), (base_x, base_y, base_width, base_height))
-                pygame.draw.rect(screen, (255, 0, 80), (base_x, base_y, base_width, 3))
+                # Base au sol, toujours affichée : même rectangle gris que le drone
+                pygame.draw.rect(screen, (150, 150, 170), obstacle.base_rect())
     
     def stop(self):
         # TODO : A revoir car pas arret sur image mais création du début de la scène de test
