@@ -17,17 +17,31 @@ class Spawner:
         # Au début on attend l'écart max pour laisser le temps au joueur
         self.distance_until_next = config.MAX_GAP
 
+        # Deuxième compteur (T22) : distance avant le prochain groupe de pièces.
+        # None = aucun groupe prévu pour l'instant (on attend le prochain obstacle).
+        self.distance_until_coins = None
+
     def update(self, dt, world):
         # TODO : Actuellement Spawner s'occupe lui meme de rajouter un objet et ne le retourne pas
         # Serait conseillé qu'il ne s'occupe que d'envoyer
-        
+
         # Le compteur diminue de la distance parcourue par le décor
         self.distance_until_next = self.distance_until_next - world.speed * dt
+
+        # Compteur des pièces : quand il arrive à 0, on ajoute un groupe de pièces
+        if self.distance_until_coins is not None:
+            self.distance_until_coins = self.distance_until_coins - world.speed * dt
+            if self.distance_until_coins <= 0:
+                world.coins.extend(self.create_coin_group())   # extend : ajoute toutes les pièces du groupe
+                self.distance_until_coins = None
 
         # Compteur arrivé à 0 : nouvel obstacle + nouvel écart au hasard
         if self.distance_until_next <= 0:
             world.obstacles.append(self.create_obstacle())
-            self.distance_until_next = self.rng.uniform(config.MIN_GAP, config.MAX_GAP)
+            gap = self.rng.uniform(config.MIN_GAP, config.MAX_GAP)
+            self.distance_until_next = gap
+            # Les pièces arrivent au milieu de l'écart, entre cet obstacle et le suivant
+            self.distance_until_coins = gap / 2
 
     def create_obstacle(self):
         # Choix du type d'obstacle au hasard

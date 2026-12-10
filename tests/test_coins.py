@@ -1,4 +1,4 @@
-# Tests des pièces (T22).
+# Tests des pièces (T22) et de leur ramassage (T23).
 # Chaque test suit 3 étapes : préparer, agir, vérifier.
 # On passe random.Random(42) au Spawner : le hasard est toujours le même, donc les tests aussi.
 
@@ -7,6 +7,7 @@ import random
 from capycalypse import config
 from capycalypse.logic.coin import Coin
 from capycalypse.logic.spawner import Spawner
+from capycalypse.logic.world import World
 
 
 def test_une_piece_vaut_1_par_defaut():
@@ -73,3 +74,45 @@ def test_il_y_a_des_lignes_et_des_vagues():
     # Vérifier : les deux motifs apparaissent
     assert lines > 0
     assert waves > 0
+
+
+# --- T23 : ramasser les pièces ---
+
+def test_ramasser_une_piece_augmente_le_compteur():
+    # Préparer : une pièce posée exactement sur le joueur
+    world = World()
+    p = world.player
+    world.coins.append(Coin(p.x, p.y))
+
+    # Agir : une toute petite image
+    world.update(0.001)
+
+    # Vérifier : le compteur a augmenté et la pièce a disparu
+    assert world.coins_collected == 1
+    assert world.coins == []
+
+
+def test_ramasser_une_piece_envoie_l_evenement_coin():
+    # Préparer
+    world = World()
+    p = world.player
+    world.coins.append(Coin(p.x, p.y))
+
+    # Agir
+    world.update(0.001)
+
+    # Vérifier : l'interface pourra jouer le son de la pièce (T36)
+    assert "coin" in world.events
+
+
+def test_une_piece_loin_du_joueur_n_est_pas_ramassee():
+    # Préparer : une pièce tout à droite de l'écran
+    world = World()
+    world.coins.append(Coin(config.WIDTH, 100))
+
+    # Agir
+    world.update(0.001)
+
+    # Vérifier : rien n'a été ramassé, la pièce est toujours là
+    assert world.coins_collected == 0
+    assert len(world.coins) == 1
