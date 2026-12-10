@@ -166,7 +166,7 @@ def test_le_passage_du_drone_est_dans_la_zone_de_jeu():
         obstacle = spawner.create_obstacle()
         if isinstance(obstacle, LaserDrone):
             assert obstacle.gap_y > obstacle.y + obstacle.height
-            assert obstacle.gap_y + config.DRONE_GAP_HEIGHT <= ground_top
+            assert obstacle.gap_y + config.DRONE_GAP_HEIGHT <= ground_top - config.DRONE_BASE_HEIGHT
 
 
 def test_les_6_sortes_d_obstacles_apparaissent():

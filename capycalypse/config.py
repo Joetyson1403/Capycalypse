@@ -60,6 +60,8 @@ DRONE_FIRE_DURATION = 1  # ... qui dure 1 seconde
 DRONE_WARNING_TIME = 0.5  # avant le tir, la visée s'affiche pendant 0,5 s
 DRONE_BEAM_WIDTH = 12  # largeur des rayons
 DRONE_GAP_HEIGHT = 150  # hauteur du passage entre les 2 rayons (le joueur fait 48 px)
+DRONE_BASE_WIDTH = 32  # émetteur posé au sol, d'où part le rayon du bas
+DRONE_BASE_HEIGHT = 16
 
 # Vitesse en + du missile (Pour aller + vite que le décor)
 MISSILE_EXCESS_SPEED = 500

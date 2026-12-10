@@ -163,9 +163,9 @@ def test_drone_ne_tire_pas_au_debut():
 
     # Agir : rien
 
-    # Vérifier : seul le drone peut toucher
+    # Vérifier : seuls le drone et sa base peuvent toucher
     assert drone.is_firing() == False
-    assert drone.hitboxes() == [drone.hitbox()]
+    assert drone.hitboxes() == [drone.hitbox(), drone.base_rect()]
 
 
 def test_drone_vise_avant_de_tirer():
@@ -176,10 +176,10 @@ def test_drone_vise_avant_de_tirer():
     debut_tir = config.DRONE_FIRE_PERIOD - config.DRONE_FIRE_DURATION
     avancer(drone, debut_tir - config.DRONE_WARNING_TIME / 2)
 
-    # Vérifier : il vise, mais ne tue pas encore
+    # Vérifier : il vise, mais les rayons ne tuent pas encore
     assert drone.is_aiming() == True
     assert drone.is_firing() == False
-    assert drone.hitboxes() == [drone.hitbox()]
+    assert drone.hitboxes() == [drone.hitbox(), drone.base_rect()]
 
 
 def test_drone_tire_2_rayons_avec_un_passage():
@@ -189,15 +189,28 @@ def test_drone_tire_2_rayons_avec_un_passage():
     # Agir
     avancer_jusqu_au_tir(drone)
 
-    # Vérifier : drone + 2 rayons ; le haut va du drone au passage, le bas du passage au sol
-    ground_top = config.HEIGHT - config.GROUND_HEIGHT
+    # Vérifier : drone + base + 2 rayons ; le haut va du drone au passage, le bas du passage à la base
     haut, bas = drone.beam_rects()
     assert drone.is_firing() == True
-    assert len(drone.hitboxes()) == 3
+    assert len(drone.hitboxes()) == 4
     assert haut[1] == drone.y + drone.height
     assert haut[1] + haut[3] == 300
     assert bas[1] == 300 + config.DRONE_GAP_HEIGHT
-    assert bas[1] + bas[3] == ground_top
+    assert bas[1] + bas[3] == drone.base_rect()[1]
+
+
+def test_drone_a_une_base_au_sol_qui_le_suit():
+    # Préparer
+    drone = LaserDrone(config.WIDTH)
+    ground_top = config.HEIGHT - config.GROUND_HEIGHT
+
+    # Agir
+    avancer(drone, 1)
+
+    # Vérifier : la base est posée sur le sol, centrée sous le drone
+    base_x, base_y, base_largeur, base_hauteur = drone.base_rect()
+    assert base_y + base_hauteur == ground_top
+    assert base_x + base_largeur / 2 == drone.x + drone.width / 2
 
 
 def test_on_passe_dans_le_trou_mais_pas_dans_le_rayon():

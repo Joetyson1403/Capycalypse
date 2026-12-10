@@ -48,9 +48,8 @@ class PlayScene(Scene):
                 pygame.draw.rect(screen, (60, 200, 60), (obstacle.x, obstacle.y, obstacle.width, obstacle.height))
             if(type(obstacle) == Laser):
                 if obstacle.is_warning():
-                    # Avertissement : le rayon clignote (visible un dixième de seconde sur deux)
-                    if int(obstacle.timer * 10) % 2 == 0:
-                        pygame.draw.rect(screen, (255, 255, 255), (obstacle.x, obstacle.y + obstacle.height // 2 - 2, obstacle.width, 4))
+                    # Avertissement : contour blanc de la zone du rayon, toujours visible (largeur de trait 2 px)
+                    pygame.draw.rect(screen, (255, 255, 255), (obstacle.x, obstacle.y, obstacle.width, obstacle.height), 2)
                 else:
                     pygame.draw.rect(screen, (255, 0, 80), (obstacle.x, obstacle.y, obstacle.width, obstacle.height))
             if(type(obstacle) == LaserDrone):
@@ -63,6 +62,10 @@ class PlayScene(Scene):
                     for beam in obstacle.beam_rects():
                         pygame.draw.rect(screen, (255, 0, 80), beam)
                 pygame.draw.rect(screen, (150, 150, 170), (obstacle.x, obstacle.y, obstacle.width, obstacle.height))
+                # Base au sol, toujours affichée, avec une bande rouge en haut (sortie du rayon du bas)
+                base_x, base_y, base_width, base_height = obstacle.base_rect()
+                pygame.draw.rect(screen, (150, 150, 170), (base_x, base_y, base_width, base_height))
+                pygame.draw.rect(screen, (255, 0, 80), (base_x, base_y, base_width, 3))
     
     def stop(self):
         # TODO : A revoir car pas arret sur image mais création du début de la scène de test

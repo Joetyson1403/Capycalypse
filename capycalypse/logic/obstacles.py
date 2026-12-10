@@ -110,7 +110,7 @@ class Laser(Obstacle):
 
 class LaserDrone(Obstacle):
     # Avance en haut de l'écran et tire de temps en temps 2 rayons verticaux :
-    # un qui part du drone, un qui part du sol, avec un passage entre les deux à gap_y.
+    # un qui part du drone, un qui part de sa base au sol, avec un passage entre les deux à gap_y.
     def __init__(self, x, y=0, gap_y=None):
         super().__init__(x, y, config.DRONE_WIDTH, config.DRONE_HEIGHT)
         self.timer = 0
@@ -136,19 +136,27 @@ class LaserDrone(Obstacle):
         fire_start = config.DRONE_FIRE_PERIOD - config.DRONE_FIRE_DURATION
         return fire_start - config.DRONE_WARNING_TIME <= time_in_cycle < fire_start
 
+    def base_rect(self):
+        # Émetteur posé sur le sol, sous le drone (il avance avec lui), toujours présent
+        base_x = self.x + (self.width - config.DRONE_BASE_WIDTH) / 2
+        ground_top = config.HEIGHT - config.GROUND_HEIGHT
+        base_y = ground_top - config.DRONE_BASE_HEIGHT
+        return (base_x, base_y, config.DRONE_BASE_WIDTH, config.DRONE_BASE_HEIGHT)
+
     def beam_rects(self):
         # Les 2 rayons (x, y, largeur, hauteur), centrés sous le drone
         beam_x = self.x + (self.width - config.DRONE_BEAM_WIDTH) / 2
-        ground_top = config.HEIGHT - config.GROUND_HEIGHT
         drone_bottom = self.y + self.height
         gap_bottom = self.gap_y + config.DRONE_GAP_HEIGHT
+        base_top = self.base_rect()[1]
 
         top_beam = (beam_x, drone_bottom, config.DRONE_BEAM_WIDTH, self.gap_y - drone_bottom)
-        bottom_beam = (beam_x, gap_bottom, config.DRONE_BEAM_WIDTH, ground_top - gap_bottom)
+        bottom_beam = (beam_x, gap_bottom, config.DRONE_BEAM_WIDTH, base_top - gap_bottom)
         return [top_beam, bottom_beam]
 
     def hitboxes(self):
-        # Sans tir : seulement le drone. Pendant le tir : le drone + les 2 rayons
+        # Toujours : le drone et sa base. Pendant le tir : + les 2 rayons
+        always = [self.hitbox(), self.base_rect()]
         if not self.is_firing():
-            return [self.hitbox()]
-        return [self.hitbox()] + self.beam_rects()
+            return always
+        return always + self.beam_rects()

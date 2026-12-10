@@ -73,6 +73,6 @@ class Spawner:
 
         # Sinon : drone laser, tout en haut de l'écran, avec un passage à une hauteur au hasard
         highest = config.DRONE_HEIGHT + 50  # au moins 50 px de rayon au-dessus du passage
-        lowest = ground_top - config.DRONE_GAP_HEIGHT
+        lowest = ground_top - config.DRONE_BASE_HEIGHT - config.DRONE_GAP_HEIGHT - 50  # idem au-dessus de la base
         gap_y = self.rng.uniform(highest, lowest)
         return LaserDrone(config.WIDTH, 0, gap_y)
