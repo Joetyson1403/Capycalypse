@@ -4,7 +4,7 @@ from capycalypse.logic.entity import Entity
 
 class Player(Entity):
 	def __init__(self):
-		super().__init__(x=200, y=config.HEIGHT / 2, width=64, height=48)
+		super().__init__(x=config.PLAYER_X, y=config.HEIGHT / 2, width=64, height=48)
 		self.vy = 0  # vitesse verticale en pixels/seconde
 		self.thrusting = False  # True quand le joueur appuie
 
