@@ -72,3 +72,9 @@ class World:
                 else:
                     self.game_over = True
                     self.events.append("Hits")
+
+    # Le score en mètres : grâce à @property, on écrit world.score (sans parenthèses)
+    # comme si c'était une variable, mais c'est calculé à partir de distance_px
+    @property
+    def score(self):
+        return int(self.distance_px / config.PIXELS_PER_METER)

@@ -34,3 +34,8 @@ def test_les_obstacles_inactifs_sont_supprimes():
     world.obstacles.append(FakeObstacle(0, 0, 10, 10))
     world.update(0.016)
     assert world.obstacles == []
+
+def test_le_score_est_en_metres():
+    world = World()
+    world.distance_px = 1000
+    assert world.score == 20        # 1000 px / 50 px par mètre
