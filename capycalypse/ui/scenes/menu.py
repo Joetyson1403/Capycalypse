@@ -26,8 +26,12 @@ class MenuScene(Scene):
 
     def choose(self):
         if self.selected == 0:                                      # "Jouer"
-            from capycalypse.ui.scenes.play import PlayScene        # Import ici : évite l'import circulaire
-            self.app.change_scene(PlayScene(self.app))              # Lance la partie
+            if not getattr(self.app, "intro_seen", False):
+                from capycalypse.ui.scenes.intro import IntroScene  # Import ici : évite l'import circulaire
+                self.app.change_scene(IntroScene(self.app))         # Lance l'intro la première fois (T21)
+            else:
+                from capycalypse.ui.scenes.play import PlayScene    # Import ici : évite l'import circulaire
+                self.app.change_scene(PlayScene(self.app))          # Lance directement la partie ensuite
         elif self.selected == 2:                                    # "Quitter"
             self.app.running = False                                # Arrête la boucle du jeu → ferme la fenêtre
         # "Meilleur score" (1) : sera ajouté en T27

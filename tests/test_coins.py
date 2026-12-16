@@ -92,4 +92,27 @@ def test_ramasser_une_piece_augmente_le_compteur():
     assert world.coins == []
 
 
+def test_ramasser_une_piece_envoie_l_evenement_coin():
+    # Préparer
+    world = World()
+    p = world.player
+    world.coins.append(Coin(p.x, p.y))
 
+    # Agir
+    world.update(0.001)
+
+    # Vérifier : l'interface pourra jouer le son de la pièce (T36)
+    assert "coin" in world.events
+
+
+def test_une_piece_loin_du_joueur_n_est_pas_ramassee():
+    # Préparer : une pièce tout à droite de l'écran
+    world = World()
+    world.coins.append(Coin(config.WIDTH, 100))
+
+    # Agir
+    world.update(0.001)
+
+    # Vérifier : rien n'a été ramassé, la pièce est toujours là
+    assert world.coins_collected == 0
+    assert len(world.coins) == 1

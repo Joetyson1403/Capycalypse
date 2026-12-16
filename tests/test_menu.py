@@ -5,6 +5,7 @@ os.environ["SDL_VIDEODRIVER"] = "dummy"   # pygame sans vraie fenêtre (AVANT d'
 import pygame
 
 from capycalypse.ui.app import App
+from capycalypse.ui.scenes.intro import IntroScene
 from capycalypse.ui.scenes.menu import MenuScene
 from capycalypse.ui.scenes.play import PlayScene
 
@@ -45,8 +46,15 @@ def test_fleche_haut_depuis_jouer_va_tout_en_bas():
     assert menu.selected == 2
 
 
-def test_entree_sur_jouer_lance_la_partie():
+def test_entree_sur_jouer_lance_l_intro_la_premiere_fois():
     app, menu = make_menu()
+    press(menu, pygame.K_RETURN)
+    assert isinstance(app.scene, IntroScene)   # l'intro s'affiche avant la première partie
+
+
+def test_entree_sur_jouer_lance_la_partie_si_intro_deja_vue():
+    app, menu = make_menu()
+    app.intro_seen = True
     press(menu, pygame.K_RETURN)
     assert isinstance(app.scene, PlayScene)   # la scène affichée est maintenant la partie
 
