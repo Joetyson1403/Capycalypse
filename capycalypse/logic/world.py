@@ -12,6 +12,8 @@ class World:
         self.obstacles = []                   # remplis plus tard par le Spawner (T17)
         self.coins = []                       # les pièces présentes à l'écran (T22)
         self.coins_collected = 0              # nombre de pièces ramassées pendant la partie (T23)
+        self.powerups = []                    # les objets à effet présents à l'écran (T31)
+        self.effects = {}                     # effets actifs : nom de l'effet -> secondes restantes (T31)
         self.speed = config.START_SPEED       # vitesse du défilement, en pixels/seconde
         self.distance_px = 0                  # distance parcourue depuis le début
         self.time = 0                         # temps écoulé depuis le début, en secondes
@@ -46,8 +48,27 @@ class World:
         # On garde seulement les pièces actives (ni ramassées, ni sorties de l'écran)
         self.coins = [c for c in self.coins if c.active]
 
+        # Effets (T31) : le temps restant diminue, et on supprime ceux qui sont finis
+        for name in list(self.effects):                   # list() : on peut supprimer pendant la boucle
+            self.effects[name] -= dt
+            if self.effects[name] <= 0:
+                del self.effects[name]
+
+        # Objets à effet (T31) : ramassés comme les pièces, puis on applique leur effet
+        for powerup in self.powerups:
+            powerup.update(dt, self.speed)
+            if powerup.active and self.player.collides(powerup):
+                powerup.active = False
+                powerup.apply(self)
+                self.events.append("powerup")             # pour jouer un son plus tard (T36)
+        self.powerups = [p for p in self.powerups if p.active]
+
         # Verif collisions
         for obstacle in self.obstacles:
             if obstacle.is_dangerous() and self.player.collides(obstacle):
-                self.game_over = True
-                self.events.append("Hits")
+                if "shield" in self.effects:              # bouclier actif : il absorbe le choc (T31)
+                    del self.effects["shield"]
+                    obstacle.active = False               # l'obstacle est détruit
+                else:
+                    self.game_over = True
+                    self.events.append("Hits")
