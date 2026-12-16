@@ -24,3 +24,15 @@ class Shield(PowerUp):
 
     def apply(self, world):
         world.effects["shield"] = self.DURATION
+
+
+class DoubleCoins(PowerUp):
+    # Pièces x2 : chaque pièce ramassée rapporte le double
+    def apply(self, world):
+        world.effects["double"] = self.DURATION
+
+
+class Magnet(PowerUp):
+    # Aimant : attire les pièces proches vers le joueur
+    def apply(self, world):
+        world.effects["magnet"] = self.DURATION
