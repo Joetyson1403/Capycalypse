@@ -9,6 +9,7 @@ from capycalypse.logic.obstacles import AtomicBomb, Bird, Laser, LaserDrone, Met
 from capycalypse.logic.spawner import Spawner
 
 DT = 1 / 60  # une image à 60 FPS
+ALL_UNLOCKED = 10000  # score assez grand pour que tous les obstacles soient débloqués (T29)
 
 
 class FakeWorld:
@@ -18,6 +19,7 @@ class FakeWorld:
         self.speed = config.START_SPEED
         self.obstacles = []
         self.coins = []  # le Spawner y ajoute les groupes de pièces (T22)
+        self.score = 0  # le Spawner l'utilise pour la difficulté (T29)
 
 
 def test_pas_d_obstacle_tout_de_suite():
@@ -97,7 +99,7 @@ def test_un_obstacle_apparait_a_droite():
 
     # Agir + vérifier sur 200 obstacles
     for _ in range(200):
-        obstacle = spawner.create_obstacle()
+        obstacle = spawner.create_obstacle(ALL_UNLOCKED)
         # Exceptions (T28) : le laser couvre tout l'écran, la bombe tombe du haut
         if isinstance(obstacle, (Laser, AtomicBomb)):
             continue
@@ -112,7 +114,7 @@ def test_les_obstacles_restent_dans_l_ecran():
 
     # Agir + vérifier sur 500 obstacles
     for _ in range(500):
-        obstacle = spawner.create_obstacle()
+        obstacle = spawner.create_obstacle(ALL_UNLOCKED)
         if isinstance(obstacle, Bird):
             # Avec l'ondulation, l'oiseau ne doit sortir ni en haut ni dans le sol
             assert obstacle.y - config.BIRD_AMPLITUDE >= 0
@@ -131,7 +133,7 @@ def test_il_y_a_des_oiseaux_et_des_missiles():
     spawner = Spawner(random.Random(42))
 
     # Agir
-    obstacles = [spawner.create_obstacle() for _ in range(50)]
+    obstacles = [spawner.create_obstacle(ALL_UNLOCKED) for _ in range(50)]
 
     # Vérifier : les deux types apparaissent
     assert any(isinstance(o, Bird) for o in obstacles)
@@ -144,7 +146,7 @@ def test_les_meteorites_traversent_la_colonne_du_joueur():
     ground_top = config.HEIGHT - config.GROUND_HEIGHT
     meteors = []
     while len(meteors) < 30:
-        obstacle = spawner.create_obstacle()
+        obstacle = spawner.create_obstacle(ALL_UNLOCKED)
         if isinstance(obstacle, Meteor):
             meteors.append(obstacle)
 
@@ -164,7 +166,7 @@ def test_le_passage_du_drone_est_dans_la_zone_de_jeu():
 
     # Agir + vérifier sur 500 obstacles
     for _ in range(500):
-        obstacle = spawner.create_obstacle()
+        obstacle = spawner.create_obstacle(ALL_UNLOCKED)
         if isinstance(obstacle, LaserDrone):
             assert obstacle.gap_y > obstacle.y + obstacle.height
             assert obstacle.gap_y + config.DRONE_GAP_HEIGHT <= ground_top - config.DRONE_BASE_HEIGHT
@@ -175,7 +177,7 @@ def test_les_6_sortes_d_obstacles_apparaissent():
     spawner = Spawner(random.Random(42))
 
     # Agir
-    obstacles = [spawner.create_obstacle() for _ in range(200)]
+    obstacles = [spawner.create_obstacle(ALL_UNLOCKED) for _ in range(200)]
 
     # Vérifier : chaque sorte apparaît au moins une fois (T28)
     for obstacle_class in [Bird, Missile, Meteor, AtomicBomb, Laser, LaserDrone]:
@@ -188,8 +190,8 @@ def test_meme_graine_meme_hasard():
     spawner_b = Spawner(random.Random(42))
 
     # Agir
-    a = [spawner_a.create_obstacle() for _ in range(10)]
-    b = [spawner_b.create_obstacle() for _ in range(10)]
+    a = [spawner_a.create_obstacle(ALL_UNLOCKED) for _ in range(10)]
+    b = [spawner_b.create_obstacle(ALL_UNLOCKED) for _ in range(10)]
 
     # Vérifier : exactement les mêmes obstacles
     assert [(type(o), o.y) for o in a] == [(type(o), o.y) for o in b]
