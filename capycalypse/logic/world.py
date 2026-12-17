@@ -79,7 +79,7 @@ class World:
                     obstacle.active = False               # l'obstacle est détruit
                 else:
                     self.game_over = True
-                    self.events.append("Hits")
+                    self.events.append("hit")                 # pour jouer un son (T36)
 
     # Le score en mètres : grâce à @property, on écrit world.score (sans parenthèses)
     # comme si c'était une variable, mais c'est calculé à partir de distance_px
