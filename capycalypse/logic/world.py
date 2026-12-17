@@ -3,6 +3,11 @@ from capycalypse.logic.player import Player
 from capycalypse.logic.spawner import Spawner
 
 
+def speed_at(time):
+    # Vitesse du décor après « time » secondes : elle augmente, mais ne dépasse jamais MAX_SPEED
+    return min(config.START_SPEED + config.ACCELERATION * time, config.MAX_SPEED)
+
+
 class World:
     # Tout ce qui existe pendant une partie
 
@@ -10,7 +15,10 @@ class World:
         self.player = Player()
         self.spawner = Spawner()
         self.obstacles = []                   # remplis plus tard par le Spawner (T17)
-        self.coins = []                       # remplis plus tard (T22)
+        self.coins = []                       # les pièces présentes à l'écran (T22)
+        self.coins_collected = 0              # nombre de pièces ramassées pendant la partie (T23)
+        self.powerups = []                    # les objets à effet présents à l'écran (T31)
+        self.effects = {}                     # effets actifs : nom de l'effet -> secondes restantes (T31)
         self.speed = config.START_SPEED       # vitesse du défilement, en pixels/seconde
         self.distance_px = 0                  # distance parcourue depuis le début
         self.time = 0                         # temps écoulé depuis le début, en secondes
@@ -31,11 +39,50 @@ class World:
         for obstacle in self.obstacles:
             obstacle.update(dt, self.speed)
 
+        # Le jeu accélère : nouvelle vitesse pour la prochaine image (T29)
+        self.speed = speed_at(self.time)
+
         # On garde seulement les obstacles encore actifs (pas sortis de l'écran)
         self.obstacles = [o for o in self.obstacles if o.active]   # Fabreique une nouvelle liste avec chaque obstable o de la liste, seulement si o.active est vrai
-        
+
+        # Pièces (T23) : elles avancent, puis on regarde si le joueur les touche
+        for coin in self.coins:
+            coin.update(dt, self.speed)
+            if coin.active and self.player.collides(coin):
+                coin.active = False                       # ramassée : elle disparaît
+                self.coins_collected += coin.value        # le compteur augmente
+                self.events.append("coin")                # pour jouer un son plus tard (T36)
+
+        # On garde seulement les pièces actives (ni ramassées, ni sorties de l'écran)
+        self.coins = [c for c in self.coins if c.active]
+
+        # Effets (T31) : le temps restant diminue, et on supprime ceux qui sont finis
+        for name in list(self.effects):                   # list() : on peut supprimer pendant la boucle
+            self.effects[name] -= dt
+            if self.effects[name] <= 0:
+                del self.effects[name]
+
+        # Objets à effet (T31) : ramassés comme les pièces, puis on applique leur effet
+        for powerup in self.powerups:
+            powerup.update(dt, self.speed)
+            if powerup.active and self.player.collides(powerup):
+                powerup.active = False
+                powerup.apply(self)
+                self.events.append("powerup")             # pour jouer un son plus tard (T36)
+        self.powerups = [p for p in self.powerups if p.active]
+
         # Verif collisions
         for obstacle in self.obstacles:
             if obstacle.is_dangerous() and self.player.collides(obstacle):
-                self.game_over = True
-                self.events.append("Hits")
+                if "shield" in self.effects:              # bouclier actif : il absorbe le choc (T31)
+                    del self.effects["shield"]
+                    obstacle.active = False               # l'obstacle est détruit
+                else:
+                    self.game_over = True
+                    self.events.append("Hits")
+
+    # Le score en mètres : grâce à @property, on écrit world.score (sans parenthèses)
+    # comme si c'était une variable, mais c'est calculé à partir de distance_px
+    @property
+    def score(self):
+        return int(self.distance_px / config.PIXELS_PER_METER)
