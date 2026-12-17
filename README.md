@@ -2,7 +2,7 @@
 
 <img src="docs/media/banner.png" alt="Capycalypse — L'Apocalypse du Capybara" width="100%" />
 
-# 🦫 CAPYCALYPSE
+# CAPYCALYPSE
 
 **Jeu d'arcade endless runner en pixel art développé en Python & Pygame**  
 *Fuis l'apocalypse, esquive les missiles et traverse trois mondes propulsé par un arc-en-ciel.*
@@ -18,20 +18,20 @@
 
 <br />
 
-[Présentation](#-lhistoire) •
-[Aperçu en jeu](#-aperçu-des-3-mondes) •
-[Fonctionnalités](#-fonctionnalités) •
-[Contrôles](#-contrôles) •
-[Installation](#-installation--lancement) •
-[Architecture](#-architecture) •
-[Tests](#-tests-automatisés) •
-[Équipe](#-contribution--équipe)
+[Présentation](#lhistoire) ·
+[Aperçu en jeu](#aperçu-des-3-mondes) ·
+[Fonctionnalités](#fonctionnalités) ·
+[Contrôles](#contrôles) ·
+[Installation](#installation--lancement) ·
+[Architecture](#architecture) ·
+[Tests](#tests-automatisés) ·
+[Équipe](#contribution--équipe)
 
 </div>
 
 ---
 
-## 🔥 L'histoire
+## L'histoire
 
 > **An 2147.** L'apocalypse frappe la Terre : les missiles pleuvent et une bombe atomique explose près du Pérou.  
 > Chassé par les radiations, un seul être garde son calme légendaire : **le capybara**.  
@@ -39,18 +39,18 @@
 
 ---
 
-## 🌍 Aperçu des 3 mondes
+## Aperçu des 3 mondes
 
 Au fil de la distance parcourue, le décor évolue en **parallaxe 3 couches** (façon *Jetpack Joyride*) avec un **fondu fluide d'une seconde** et des particules d'ambiance propres à chaque zone :
 
 | Zone 1 · Terre en ruines (`0 m`) | Zone 2 · Haute atmosphère (`1000 m`) | Zone 3 · Univers (`2500 m`) |
 | :---: | :---: | :---: |
 | ![Terre en ruines](docs/media/screen_earth.png) | ![Haute atmosphère](docs/media/screen_sky.png) | ![Univers](docs/media/screen_space.png) |
-| Ciel crépusculaire, cité en ruines, piste danger & braises | Stratosphère, nuages en couches, stations météo & vent | Nébuleuses, planètes à anneaux, satellites & étoiles |
+| Ciel crépusculaire, cité en ruines, piste danger et braises | Stratosphère, nuages en couches, stations météo et vent | Nébuleuses, planètes à anneaux, satellites et étoiles |
 
 ---
 
-## ✨ Fonctionnalités
+## Fonctionnalités
 
 - **Physique arcade fluide** : gravité continue, poussée réactive au clavier ou à la souris, maintien dans les limites de l'écran et affichage net (VSync + prise en charge DPI Windows).
 - **Traînée arc-en-ciel dynamique** : 6 bandes colorées qui suivent en douceur la trajectoire du capybara.
@@ -59,26 +59,26 @@ Au fil de la distance parcourue, le décor évolue en **parallaxe 3 couches** (f
 
 | Palier | Obstacle | Comportement |
 | :---: | :--- | :--- |
-| **0 m** | 🐦 **Oiseau** | Oscille verticalement en sinusoïde (3 variantes de couleur) |
-| **100 m** | 🚀 **Missile** | Alerte clignotante sur le bord droit puis traverse l'écran à grande vitesse |
-| **200 m** | ☄️ **Météorite** | Plonge en diagonale vers la trajectoire du joueur |
-| **350 m** | ☢️ **Bombe atomique** | Alerte en haut de l'écran puis chute libre accélérée |
-| **500 m** | ⚡ **Laser horizontal** | Phase d'avertissement clignotante puis rayon mortel sur toute la largeur |
-| **1000 m** | 🤖 **Drone laser** | Double rayon vertical avec un passage à viser au bon moment |
+| **0 m** | **Oiseau** | Oscille verticalement en sinusoïde (3 variantes de couleur) |
+| **100 m** | **Missile** | Alerte clignotante sur le bord droit puis traverse l'écran à grande vitesse |
+| **200 m** | **Météorite** | Plonge en diagonale vers la trajectoire du joueur |
+| **350 m** | **Bombe atomique** | Alerte en haut de l'écran puis chute libre accélérée |
+| **500 m** | **Laser horizontal** | Phase d'avertissement clignotante puis rayon mortel sur toute la largeur |
+| **1000 m** | **Drone laser** | Double rayon vertical avec un passage à viser au bon moment |
 
-- **Pièces & Score** : groupes de pièces en ligne ou en vague, compteur de mètres en direct (HUD) et sauvegarde automatique du meilleur score et du total de pièces dans `save.json`.
+- **Pièces et score** : groupes de pièces en ligne ou en vague, compteur de mètres en direct (HUD) et sauvegarde automatique du meilleur score et du total de pièces dans `save.json`.
 - **Audio complet** : musique en boucle, effets sonores dédiés (pièce, choc, objet) et coupure instantanée avec la touche `M`.
-- **Scène d'introduction & Menus** : intro scénarisée au premier lancement, menu principal avec consultation du record et écran de fin de partie.
+- **Scène d'introduction et menus** : intro scénarisée au premier lancement, menu principal avec consultation du record et écran de fin de partie.
 - **Sprites pixel art animés** : toutes les entités disposent d'animations et de variantes visuelles avec hitboxes ajustées.
 
 ---
 
-## 🎮 Contrôles
+## Contrôles
 
 | Écran | Touche / Action | Effet |
 | :--- | :--- | :--- |
-| **Menu & Fin de partie** | `↑` / `↓` | Naviguer entre les options |
-| **Menu & Fin de partie** | `ENTRÉE` ou `ESPACE` | Valider le choix |
+| **Menu et fin de partie** | `↑` / `↓` | Naviguer entre les options |
+| **Menu et fin de partie** | `ENTRÉE` ou `ESPACE` | Valider le choix |
 | **Meilleur score** | `ENTRÉE`, `ESPACE` ou `ÉCHAP` | Revenir au menu |
 | **Introduction** | `ESPACE` | Passer l'histoire et lancer la partie |
 | **En jeu** | `ESPACE` ou `Clic gauche` *(maintenir)* | Activer la poussée (monter) |
@@ -89,7 +89,7 @@ Au fil de la distance parcourue, le décor évolue en **parallaxe 3 couches** (f
 
 ---
 
-## 🚀 Installation & Lancement
+## Installation & Lancement
 
 ### Prérequis
 - **Python 3.13** ([python.org](https://www.python.org/) — penser à cocher *« Add python.exe to PATH »* sous Windows)
@@ -117,14 +117,14 @@ pip install -r requirements.txt
 python main.py
 ```
 
-> 💡 **Astuce PowerShell** : si l'activation de `.venv` est bloquée, exécuter une seule fois :  
+> **Note PowerShell** : si l'activation de `.venv` est bloquée, exécuter une seule fois :  
 > `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`
 
 Le meilleur score et les pièces cumulées sont enregistrés dans `save.json` à la racine du projet (il suffit de le supprimer pour réinitialiser la sauvegarde).
 
 ---
 
-## 🧪 Tests automatisés
+## Tests automatisés
 
 Toute la logique métier et les principaux écrans sont couverts par **114 tests `pytest`** exécutables sans ouvrir de fenêtre :
 
@@ -134,7 +134,7 @@ python -m pytest
 
 ---
 
-## 🏗️ Architecture
+## Architecture
 
 Le projet applique une **séparation stricte entre logique et affichage** : aucun fichier de `capycalypse/logic/` n'importe `pygame`, ce qui garantit un code modulaire et testable sans écran.
 
@@ -149,7 +149,7 @@ flowchart LR
 ```
 
 <details>
-<summary><strong>📂 Arborescence complète du projet</strong></summary>
+<summary><strong>Arborescence complète du projet</strong></summary>
 
 ```text
 Capycalypse/
@@ -190,7 +190,7 @@ Capycalypse/
 
 ---
 
-## 🤝 Contribution & Équipe
+## Contribution & Équipe
 
 - **Workflow Git** : `develop` pour l'intégration continue du sprint, une branche dédiée par tâche (`feature/`, `fix/`, `test/`, `docs/`), Pull Request relue par un autre membre, puis fusion vers `main` en fin de sprint. Voir [CONTRIBUTING.md](CONTRIBUTING.md).
 
