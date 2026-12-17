@@ -9,6 +9,7 @@ from capycalypse.ui import assets
 from capycalypse.ui.background import ScrollingBackground, make_placeholder_background
 from capycalypse.ui.hud import Hud                                           # Affiche le score et les pièces pendant la partie (T25)
 from capycalypse.ui.scenes.scene import Scene
+from capycalypse.ui.trail import RainbowTrail                                # Traînée arc-en-ciel derrière le capybara (T35)
 
 # Sprite par défaut de chaque entité (association classe -> fichier PNG)
 SPRITES = {
@@ -61,6 +62,7 @@ class PlayScene(Scene):
         super().__init__(app)
         self.world = World()                                                     # Tout l'état de la partie (T13)
         self.background = ScrollingBackground(make_placeholder_background())     # Fond qui défile (T14)
+        self.trail = RainbowTrail()                                              # Traînée arc-en-ciel (T35)
         self.hud = Hud()                                                         # Score et nombre de pièces en haut de l'écran (T25)
         self.alert_font = pygame.font.Font(None, 36)
         self._entity_slots = {}                                                  # id(entity) -> index séquentiel
@@ -72,9 +74,10 @@ class PlayScene(Scene):
         mouse_down = pygame.mouse.get_pressed()[0]                         # [0] = clic gauche
         self.world.player.thrusting = keys[pygame.K_SPACE] or mouse_down   # ESPACE ou clic = poussée
 
-        # 2. Faire avancer toute la partie (joueur, obstacles, distance), puis le fond.
+        # 2. Faire avancer toute la partie (joueur, obstacles, distance), le fond et la traînée.
         self.world.update(dt)
         self.background.update(dt, self.world.speed)                       # Le fond suit la vitesse du jeu
+        self.trail.update(dt, self.world.player, self.world.speed)         # La traînée suit le capybara (T35)
 
         # Vérifier si game over
         if self.world.game_over:
@@ -181,6 +184,7 @@ class PlayScene(Scene):
         for coin in self.world.coins:
             self.draw_entity(screen, coin)
 
+        self.trail.draw(screen)                                            # Traînée dessinée AVANT le capybara (derrière lui) (T35)
         self.draw_entity(screen, self.world.player)                        # Le capybara
 
         pulse_frame = int(self.world.time * 10) % 2
