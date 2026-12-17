@@ -1,20 +1,31 @@
+# capycalypse/ui/scenes/game_over.py
+import math
+
 import pygame
 
 from capycalypse import config
+from capycalypse.ui import assets, theme
+from capycalypse.ui.background import EvolvingBackground
 from capycalypse.ui.scenes.scene import Scene
 
 
 class GameOverScene(Scene):
-    """Écran de fin de partie : affiche le score, le record et propose Rejouer / Menu / Quitter."""
+    """Écran de fin de partie stylisé : affiche score, pièces, record et propose Rejouer / Menu / Quitter."""
 
     OPTIONS = ["Rejouer", "Menu", "Quitter"]                        # Les choix affichés, dans l'ordre
 
     def __init__(self, app, world):
         super().__init__(app)
         self.world = world                                          # La partie terminée (score et pièces)
-        self.title_font = pygame.font.Font(None, 76)                # Police par défaut (None), taille 76 : le titre
-        self.font = pygame.font.Font(None, 56)                      # Taille 56 : les choix
-        self.info_font = pygame.font.Font(None, 44)                 # Taille 44 : le score et le record
+        self.time = 0.0                                             # Temps écoulé pour les animations légères
+
+        # Polices de l'écran de fin
+        self.title_font = pygame.font.Font(None, 92)                # Grand titre GAME OVER
+        self.score_font = pygame.font.Font(None, 64)                # Score mis en valeur
+        self.font = pygame.font.Font(None, 44)                      # Texte des boutons
+        self.info_font = pygame.font.Font(None, 36)                 # Record et pièces
+        self.hint_font = pygame.font.Font(None, 24)                 # Bandeau d'aides en bas
+
         self.selected = 0                                           # Index du choix sélectionné (0 = "Rejouer")
 
         # Enregistre le score (renvoie True si nouveau record) et cumule les pièces (T27)
@@ -22,14 +33,49 @@ class GameOverScene(Scene):
         app.save.data["coins"] += world.coins_collected             # Ajoute les pièces de la partie au total
         app.save.save()                                             # Écrit le total dans le fichier JSON
 
-    # Écouter les touches pressées sur le clavier
+        # Fond apocalyptique ralenti (reprend le monde où la partie s'est terminée) + voile sombre
+        self.background = EvolvingBackground()
+        self.background.current_stage = getattr(world, "stage", "earth")
+        self._veil = pygame.Surface((config.WIDTH, config.HEIGHT), pygame.SRCALPHA)
+        self._veil.fill((22, 8, 12, 165))
+
+        # Rectangles cliquables des 3 boutons
+        self._button_rects = self._build_button_rects()
+
+    def _build_button_rects(self):
+        """Calcule les rectangles centrés des 3 boutons de fin de partie."""
+        btn_w, btn_h = 340, 54
+        start_y = 398
+        gap = 68
+        x = (config.WIDTH - btn_w) // 2
+        return [pygame.Rect(x, start_y + i * gap, btn_w, btn_h) for i in range(len(self.OPTIONS))]
+
+    def update(self, dt):
+        """Fait défiler très lentement le décor derrière le panneau de fin."""
+        self.time += dt
+        self.background.update(dt, 70, self.background.current_stage)
+
+    # Écouter les touches pressées sur le clavier (et les clics souris)
     def handle_event(self, event):
+        if event.type == pygame.MOUSEMOTION:
+            for i, rect in enumerate(self._button_rects):
+                if rect.collidepoint(event.pos):
+                    self.selected = i
+            return
+
+        if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+            for i, rect in enumerate(self._button_rects):
+                if rect.collidepoint(event.pos):
+                    self.selected = i
+                    self.choose()
+                    return
+
         if event.type != pygame.KEYDOWN:                            # On ne réagit qu'aux touches appuyées
             return
         if event.key == pygame.K_DOWN:                              # Flèche bas : choix suivant
-            self.selected = (self.selected + 1) % len(self.OPTIONS) # % : après le dernier, revient au premier car OPTIONS vaut 3
+            self.selected = (self.selected + 1) % len(self.OPTIONS)
         elif event.key == pygame.K_UP:                              # Flèche haut : choix précédent
-            self.selected = (self.selected - 1) % len(self.OPTIONS) # % : avant le premier, va au dernier
+            self.selected = (self.selected - 1) % len(self.OPTIONS)
         elif event.key in (pygame.K_RETURN, pygame.K_SPACE):        # ENTRÉE ou ESPACE : valide le choix
             self.choose()
         elif event.key == pygame.K_r:                               # R : raccourci pour "Rejouer"
@@ -52,28 +98,61 @@ class GameOverScene(Scene):
 
     # Dessiner à l'écran
     def draw(self, screen):
-        screen.fill((28, 23, 24))                                   # Fond gris très foncé
-        self.text(screen, "Game Over", 110, (232, 38, 43), self.title_font)   # Titre rouge
-        self.text(
-            screen,
-            f"Score : {self.world.score} m   ·   Pièces : {self.world.coins_collected}",
-            185,
-            (255, 255, 255),                                        # Score et pièces en blanc
-            self.info_font,
-        )
+        # 1. Décor ralenti + voile rouge sombre
+        self.background.draw(screen)
+        screen.blit(self._veil, (0, 0))
 
-        if self.new_record:                                         # Record battu : message en jaune (T27)
-            self.text(screen, "Nouveau record !", 240, (255, 210, 63), self.info_font)
-        else:                                                       # Sinon : rappelle le record en gris
+        cx = config.WIDTH // 2
+
+        # 2. Titre GAME OVER avec halo rouge doux
+        glow = pygame.Surface((580, 120), pygame.SRCALPHA)
+        for pad, alpha in [(0, 16), (30, 20), (60, 24)]:
+            pygame.draw.ellipse(glow, (235, 42, 42, alpha), (pad, pad // 3, 580 - 2 * pad, 120 - 2 * (pad // 3)))
+        screen.blit(glow, (cx - 290, 36))
+        theme.draw_text_shadow(screen, self.title_font, "GAME OVER", theme.RED, (cx, 96), offset=(4, 5))
+
+        # 3. Carte des statistiques de la partie
+        stats_rect = (cx - 290, 154, 580, 200)
+        border = theme.GOLD if self.new_record else theme.RED
+        theme.draw_panel(screen, stats_rect, border_color=border)
+
+        # Score en mètres bien visible
+        theme.draw_text_shadow(screen, self.score_font, f"{self.world.score} m", theme.CREAM, (cx, 206), offset=(3, 3))
+
+        # Pièces ramassées avec sprite animé
+        coin_frame = int(self.time * 7) % 4
+        coin_img = assets.image(f"coin_{coin_frame}.png", (30, 30))
+        coins_txt = self.info_font.render(f"+{self.world.coins_collected} pièces", True, theme.GOLD)
+        total_w = 30 + 10 + coins_txt.get_width()
+        screen.blit(coin_img, (cx - total_w // 2, 246))
+        screen.blit(coins_txt, (cx - total_w // 2 + 40, 249))
+
+        # Badge doré si record battu, sinon rappel du record actuel
+        if self.new_record:
+            pulse = (math.sin(self.time * 5.0) + 1) / 2
+            badge_col = theme.GOLD if pulse > 0.35 else (255, 240, 150)
+            rect = theme.draw_text_shadow(screen, self.info_font, "NOUVEAU RECORD !", badge_col, (cx, 314))
+            # Petits losanges dorés de part et d'autre (évite les caractères Unicode manquants)
+            for dx in (rect.left - 20, rect.right + 20):
+                pygame.draw.polygon(screen, badge_col, [(dx, 306), (dx + 7, 314), (dx, 322), (dx - 7, 314)])
+        else:
             best = self.app.save.data["best_score"]
-            self.text(screen, f"Meilleur score : {best} m", 240, (185, 185, 195), self.info_font)
+            theme.draw_text_shadow(screen, self.info_font, f"Meilleur score : {best} m", theme.MUTED, (cx, 314))
 
-        for i, option in enumerate(self.OPTIONS):                   # enumerate donne l'index (i) ET le texte
-            color = (255, 210, 63) if i == self.selected else (255, 255, 255)   # Jaune si sélectionné, sinon blanc
-            self.text(screen, option, 355 + i * 80, color, self.font)   # Un choix tous les 80 px
+        # 4. Boutons Rejouer / Menu / Quitter
+        for i, (option, rect) in enumerate(zip(self.OPTIONS, self._button_rects)):
+            theme.draw_button(screen, self.font, option, rect, selected=(i == self.selected))
 
-    # Écrit un texte centré horizontalement, à la hauteur y
+        # 5. Bandeau d'aides clavier en bas
+        hints = [
+            ("R", "Rejouer"),
+            ("ÉCHAP", "Menu"),
+            ("ENTRÉE", "Valider"),
+            ("M", "Son"),
+        ]
+        theme.draw_hints_bar(screen, self.hint_font, hints)
+
+    # Écrit un texte centré horizontalement, à la hauteur y (conservé pour compatibilité)
     def text(self, screen, message, y, color, font=None):
-        used_font = font or self.font                               # Si aucune police n'est donnée : celle des choix
-        image = used_font.render(message, True, color)              # Transforme le texte en image (True = bords lisses)
-        screen.blit(image, image.get_rect(center=(config.WIDTH // 2, y)))   # Centré horizontalement
+        used_font = font or self.font
+        theme.draw_text_shadow(screen, used_font, message, color, (config.WIDTH // 2, y))
