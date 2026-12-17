@@ -28,6 +28,7 @@ class App:
         self.clock = pygame.time.Clock()                                       # Horloge qui limite le jeu à FPS images/s
         self.running = True
         self.scene = None                                                      # La scène affichée (menu, partie...)
+        self.intro_seen = False                                                # True une fois l'intro affichée (T21)
 
     def change_scene(self, scene):
         self.scene = scene                                                     # Remplace l'écran affiché
