@@ -112,6 +112,7 @@ class App:
         self.intro_seen = False                                                # True une fois l'intro affichée (T21)
         self.save = SaveManager(save_path)                                     # Sauvegarde JSON unique (T27)
         self.audio = Audio()                                                   # Musique et effets sonores (T36)
+        self.debug = False                                                     # Mode debug : affiche les hitbox (touche F3)
 
     def _create_screen(self):
         """Crée la fenêtre avec rendu matériel + VSync (supprime déchirures et flou en mouvement)."""
@@ -136,6 +137,8 @@ class App:
             self.running = False
         elif event.type == pygame.KEYDOWN and event.key == pygame.K_m:         # M : coupe / remet le son, sur tous les écrans (T36)
             self.audio.toggle_mute()
+        elif event.type == pygame.KEYDOWN and event.key == pygame.K_F3:        # F3 : active / désactive le mode debug
+            self.debug = not self.debug
         else:
             self.scene.handle_event(event)
 

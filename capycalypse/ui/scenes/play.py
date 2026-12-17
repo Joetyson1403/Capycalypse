@@ -316,6 +316,21 @@ class PlayScene(Scene):
 
         self.hud.draw(screen, self.world)                                  # En dernier, par-dessus tout (T25)
 
+        if self.app.debug:                                                 # Mode debug (touche F3)
+            self._draw_hitboxes(screen)
+
+    def _draw_hitboxes(self, screen):
+        """Mode debug : contour exact des rectangles utilisés pour les collisions."""
+        def outline(entity, color):
+            for rect in entity.hitboxes():
+                pygame.draw.rect(screen, color, pygame.Rect(rect), 2)
+
+        for item in self.world.coins + self.world.powerups:
+            outline(item, (0, 255, 255))                                   # Cyan : à ramasser
+        for obstacle in self.world.obstacles:
+            # Rouge : touche = perdu. Jaune : pas encore dangereux (avertissement du laser)
+            outline(obstacle, (255, 0, 0) if obstacle.is_dangerous() else (255, 255, 0))
+        outline(self.world.player, (0, 255, 0))                            # Vert : le capybara
         if self.paused:
             self._draw_pause_overlay(screen)                               # Voile et panneau Pause par-dessus la partie figée
         else:
