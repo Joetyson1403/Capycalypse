@@ -19,11 +19,14 @@ class Obstacle(Entity):
 
 class Bird(Obstacle):
     def __init__(self, x, y):
-        # Tailles oiseaux risquent de changer en fonction des assets
         super().__init__(x, y, config.BIRD_WIDTH, config.BIRD_HEIGHT)
         # Variable interne pour oscillation
         self.time = 0
         self.base_y = y
+
+    def hitbox(self):
+        # Marge autour des ailes et des pattes pour coller au corps de l'oiseau
+        return (self.x + 8, self.y + 6, self.width - 16, self.height - 12)
 
     def update(self, dt, scroll_speed):
         super().update(dt, scroll_speed)
@@ -36,6 +39,10 @@ class Missile(Obstacle):
     def __init__(self, x, y):
         super().__init__(x, y, config.MISSILE_WIDTH, config.MISSILE_HEIGHT)
 
+    def hitbox(self):
+        # On exclut la flamme à l'arrière (droite) pour que seule la coque du missile touche
+        return (self.x + 4, self.y + 5, self.width - 28, self.height - 10)
+
     def update(self, dt, scroll_speed):
         super().update(dt, scroll_speed+config.MISSILE_EXCESS_SPEED)
 
@@ -46,6 +53,10 @@ class Meteor(Obstacle):
     def __init__(self, x, y, angle=math.radians(25)):
         super().__init__(x, y, config.METEOR_WIDTH, config.METEOR_HEIGHT)
         self.angle = angle
+
+    def hitbox(self):
+        # Hitbox centrée sur le rocher (sans la traînée de flamme en haut à droite)
+        return (self.x + 6, self.y + 14, self.width - 24, self.height - 20)
 
     def update(self, dt, scroll_speed):
         # 1. Vers la gauche, un peu plus vite que le décor (et désactivée si elle sort à gauche)
@@ -71,6 +82,10 @@ class AtomicBomb(Obstacle):
             y = -config.BOMB_HEIGHT
         super().__init__(x, y, config.BOMB_WIDTH, config.BOMB_HEIGHT)
         self.vy = 0  # vitesse verticale en pixels/seconde
+
+    def hitbox(self):
+        # Marge légère autour des ailerons et de la pointe
+        return (self.x + 8, self.y + 10, self.width - 16, self.height - 18)
 
     def update(self, dt, scroll_speed):
         # 1. Défile vers la gauche avec le décor (et désactivée si elle sort à gauche)
