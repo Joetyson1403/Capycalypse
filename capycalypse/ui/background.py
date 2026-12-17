@@ -16,8 +16,8 @@ class ScrollingBackground:
 
     # Appelé à chaque image, après update
     def draw(self, screen):
-        # Avec offset = 300 → x = -300 : les 300 premiers pixels de l'image sont cachés
-        x = -self.offset
+        # Arrondi au pixel entier : évite le tremblement sous-pixel et le décalage d'1 px entre les tuiles
+        x = -round(self.offset)
         while x < screen.get_width():                       # Recolle l'image jusqu'à couvrir l'écran
             screen.blit(self.image, (x, 0))                 # "blit" coller l'image sur l'écran
             x += self.image.get_width()                     # L'image suivante se colle juste à droite
@@ -30,4 +30,6 @@ def make_placeholder_background():
     for h in [300, 420, 250, 380, 460, 280, 350, 400]:
         pygame.draw.rect(image, (70, 62, 64), (x, config.HEIGHT - h, 150, h))   # Un immeuble
         x += 160
+    if pygame.display.get_surface() is not None:
+        return image.convert()                              # Convertit au format natif de l'écran (rendu plus fluide)
     return image
