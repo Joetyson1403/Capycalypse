@@ -132,18 +132,18 @@ class PlayScene(Scene):
         return variant[frame_index]
 
     def draw_entity(self, screen, entity):
-        """Dessine le sprite animé correspondant à la classe de l'entité."""
+        """Dessine le sprite animé correspondant à la classe de l'entité (aligné au pixel entier)."""
         name = self._sprite_name_for(entity)
         sprite = assets.image(name, (int(entity.width), int(entity.height)))
-        screen.blit(sprite, (entity.x, entity.y))
+        screen.blit(sprite, (round(entity.x), round(entity.y)))
 
     def _draw_rect_sprite(self, screen, name, rect):
-        """Dessine un sprite redimensionné sur un rectangle (x, y, w, h)."""
+        """Dessine un sprite redimensionné sur un rectangle (x, y, w, h) aligné au pixel entier."""
         x, y, w, h = rect
         iw, ih = int(w), int(h)
         if iw > 0 and ih > 0:
             sprite = assets.image(name, (iw, ih))
-            screen.blit(sprite, (x, y))
+            screen.blit(sprite, (round(x), round(y)))
 
     def _draw_missile_alert(self, screen, missile):
         """Affiche une alerte clignotante sur le bord droit façon Jetpack Joyride avant l'arrivée du missile."""
