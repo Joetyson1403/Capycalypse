@@ -7,6 +7,7 @@ from capycalypse.logic.player import Player
 from capycalypse.logic.world import World
 from capycalypse.ui import assets
 from capycalypse.ui.background import ScrollingBackground, make_placeholder_background
+from capycalypse.ui.hud import Hud                                           # Affiche le score et les pièces pendant la partie (T25)
 from capycalypse.ui.scenes.scene import Scene
 
 # Sprite par défaut de chaque entité (association classe -> fichier PNG)
@@ -60,6 +61,7 @@ class PlayScene(Scene):
         super().__init__(app)
         self.world = World()                                                     # Tout l'état de la partie (T13)
         self.background = ScrollingBackground(make_placeholder_background())     # Fond qui défile (T14)
+        self.hud = Hud()                                                         # Score et nombre de pièces en haut de l'écran (T25)
         self.alert_font = pygame.font.Font(None, 36)
         self._entity_slots = {}                                                  # id(entity) -> index séquentiel
         self._type_counters = {}                                                 # type(entity) -> compteur
@@ -209,6 +211,8 @@ class PlayScene(Scene):
                     fill_col = (255, 220, 60) if blink else (239, 68, 68)
                     pygame.draw.polygon(screen, fill_col, [(cx - 12, 6), (cx + 12, 6), (cx, 24)])
                     pygame.draw.polygon(screen, (220, 38, 38), [(cx - 12, 6), (cx + 12, 6), (cx, 24)], 2)
+
+        self.hud.draw(screen, self.world)                                  # En dernier, par-dessus tout (T25)
 
     def stop(self):
         # TODO : A revoir car pas arret sur image mais création du début de la scène de test
