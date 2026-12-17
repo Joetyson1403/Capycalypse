@@ -10,6 +10,7 @@ from capycalypse.ui import assets, theme
 from capycalypse.ui.background import EvolvingBackground, ScrollingBackground, make_placeholder_background
 from capycalypse.ui.hud import Hud                                           # Affiche le score et les pièces pendant la partie (T25)
 from capycalypse.ui.scenes.scene import Scene
+from capycalypse.ui.skins import skin_frames                                 # Images du skin choisi dans la boutique (T44)
 from capycalypse.ui.trail import RainbowTrail                                # Traînée arc-en-ciel derrière le capybara (T35)
 
 # Sprite par défaut de chaque entité (association classe -> fichier PNG)
@@ -79,6 +80,7 @@ class PlayScene(Scene):
         self.background = EvolvingBackground()                                   # Fond évolutif Terre → ciel → univers (T34)
         self.trail = RainbowTrail()                                              # Traînée arc-en-ciel (T35)
         self.hud = Hud()                                                         # Score et nombre de pièces en haut de l'écran (T25)
+        self.player_frames = skin_frames(app.save.data["current_skin"])          # Skin choisi dans la boutique (T44)
         self.alert_font = pygame.font.Font(None, 36)
         self._entity_slots = {}                                                  # id(entity) -> index séquentiel
         self._type_counters = {}                                                 # type(entity) -> compteur
@@ -205,6 +207,7 @@ class PlayScene(Scene):
         fps = ANIM_FPS
         phase = 0
         if isinstance(entity, Player):
+            variant = self.player_frames                                   # Le skin choisi remplace l'image de base (T44)
             fps = 12 if entity.thrusting else 6
         elif isinstance(entity, Coin):
             fps = 7

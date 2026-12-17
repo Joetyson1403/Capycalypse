@@ -36,15 +36,15 @@ def test_fleche_bas_descend(tmp_path):
 
 def test_fleche_bas_apres_le_dernier_revient_en_haut(tmp_path):
     app, menu = make_menu(tmp_path)
-    for _ in range(3):                      # 0 → 1 → 2 → 0
+    for _ in range(4):                      # 0 → 1 → 2 → 3 → 0
         press(menu, pygame.K_DOWN)
     assert menu.selected == 0
 
 
 def test_fleche_haut_depuis_jouer_va_tout_en_bas(tmp_path):
     app, menu = make_menu(tmp_path)
-    press(menu, pygame.K_UP)                # 0 → 2 (Quitter)
-    assert menu.selected == 2
+    press(menu, pygame.K_UP)                # 0 → 3 (Quitter)
+    assert menu.selected == 3
 
 
 def test_entree_sur_jouer_lance_l_intro_la_premiere_fois(tmp_path):
