@@ -13,6 +13,7 @@ import pygame                  # Fenêtre, dessin, clavier
 # 3 Notre propre code
 from capycalypse import config # Nos constantes (taille, FPS...)
 from capycalypse.logic.save import SaveManager   # Lit et écrit la sauvegarde (T27)
+from capycalypse.ui.audio import Audio           # Musique et effets sonores (T36)
 
 # ---------- Constantes du fichier -----------
 
@@ -109,6 +110,7 @@ class App:
         self.scene = None                                                      # La scène affichée (menu, partie...)
         self.intro_seen = False                                                # True une fois l'intro affichée (T21)
         self.save = SaveManager(save_path)                                     # Sauvegarde JSON unique (T27)
+        self.audio = Audio()                                                   # Musique et effets sonores (T36)
 
     def _create_screen(self):
         """Crée la fenêtre avec rendu matériel + VSync (supprime déchirures et flou en mouvement)."""
@@ -128,7 +130,16 @@ class App:
     def change_scene(self, scene):
         self.scene = scene                                                     # Remplace l'écran affiché
 
+    def handle_event(self, event):
+        if event.type == pygame.QUIT:                                          # Arrête le jeu
+            self.running = False
+        elif event.type == pygame.KEYDOWN and event.key == pygame.K_m:         # M : coupe / remet le son, sur tous les écrans (T36)
+            self.audio.toggle_mute()
+        else:
+            self.scene.handle_event(event)
+
     def run(self):
+        self.audio.play_music()                                                # Musique en boucle dès le menu (T36)
         last_time = time.perf_counter()                                        # Mesure précise à la microseconde
         while self.running:
             now = time.perf_counter()
@@ -142,10 +153,7 @@ class App:
                 dt = min(raw_dt, MAX_DT)
 
             for event in pygame.event.get():
-                if event.type == pygame.QUIT:                                  # Arrête le jeu
-                    self.running = False
-                else:
-                    self.scene.handle_event(event)                             # 1. écouter
+                self.handle_event(event)                                       # 1. écouter
             self.scene.update(dt)                                              # 2. calculer
             self.scene.draw(self.screen)                                       # 3. dessiner
             pygame.display.flip()                                              # Affiche (synchronisé VSync si actif)
