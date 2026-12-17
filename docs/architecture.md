@@ -166,13 +166,15 @@ classDiagram
         +update(dt)
     }
 
-    %% Lit et écrit save.json pour garder le record et les pièces entre deux lancements
+    %% Lit et écrit save.json pour garder record, pièces et skins entre deux lancements
     class SaveManager {
         +Path path
         +dict data
         +load() dict
         +save()
         +submit_score(score) bool
+        +buy(skin, price) bool
+        +select_skin(skin) bool
     }
 
     %% =========================================================
@@ -235,12 +237,26 @@ classDiagram
         +EvolvingBackground background
         +RainbowTrail trail
         +Hud hud
+        +list player_frames
         +bool paused
         +int pause_selected
         +toggle_pause()
         +handle_event(event)
         +update(dt)
         +draw_entity(screen, entity)
+        +draw(screen)
+    }
+
+    %% Boutique de skins : acheter et équiper des apparences avec ses pièces (T44)
+    class ShopScene {
+        +list skins
+        +int selected
+        +str message
+        +float time
+        +handle_event(event)
+        +update(dt)
+        +select(index)
+        +choose()
         +draw(screen)
     }
 
@@ -314,6 +330,7 @@ classDiagram
     Scene <|-- MenuScene
     Scene <|-- IntroScene
     Scene <|-- PlayScene
+    Scene <|-- ShopScene
     Scene <|-- GameOverScene
 
     %% ===== COMPOSITIONS & ASSOCIATIONS =====
@@ -346,13 +363,18 @@ classDiagram
     MenuScene ..> SaveManager : lit record
     MenuScene ..> IntroScene : 1re partie
     MenuScene ..> PlayScene
+    MenuScene ..> ShopScene : Boutique
+    ShopScene ..> MenuScene : retour
+    ShopScene ..> SaveManager : achète/équipe skin
+    ShopScene ..> Audio : son powerup
     IntroScene ..> PlayScene
     PlayScene ..> GameOverScene : game_over
+    PlayScene ..> SaveManager : lit current_skin
     GameOverScene ..> PlayScene
     GameOverScene ..> MenuScene
 ```
 
-> **Note :** `config.py` (constantes), `paths.py` (chemins bundle/sauvegarde), `ui/assets.py` (cache d'images) et `ui/theme.py` (style des boutons/panneaux) sont des modules de constantes/fonctions sans classe ; c'est pourquoi ils n'apparaissent pas comme des classes dans ce diagramme.
+> **Note :** `config.py` (constantes), `paths.py` (chemins bundle/sauvegarde), `ui/assets.py` (cache d'images), `ui/theme.py` (style des boutons/panneaux) et `ui/skins.py` (catalogue des skins `SKINS` et `skin_frames()`) sont des modules de constantes/fonctions sans classe ; c'est pourquoi ils n'apparaissent pas comme des classes dans ce diagramme.
 
 ---
 
@@ -371,15 +393,16 @@ classDiagram
 - **`coin.py` & `powerups.py` (`Coin`, `PowerUp`, `Shield`, `DoubleCoins`, `Magnet`)** : avancent avec le décor ; chaque bonus implémente `apply(world)` pour activer son effet dans `world.effects`.
 - **`spawner.py` (`Spawner`)** : mesure la distance parcourue (et non le temps) pour faire apparaître les obstacles à un écart toujours franchissable, débloquer les obstacles difficiles selon les mètres (`UNLOCKS`), et placer pièces ou bonus au milieu des écarts.
 - **`world.py` (`World`)** : l'état complet d'une partie. À chaque image, `World.update(dt)` fait avancer tout le monde, gère les effets actifs, détecte les collisions, remplit `events` (`"coin"`, `"powerup"`, `"hit"`) et calcule `world.score` (mètres) et `world.stage` (`"earth"`, `"sky"` ou `"space"`).
-- **`save.py` (`SaveManager`)** : lit et écrit `save.json` en toute sécurité (repart de zéro si le fichier est absent ou corrompu).
+- **`save.py` (`SaveManager`)** : lit et écrit `save.json` en toute sécurité (record, pièces cumulées, liste des skins débloqués et skin porté via `buy()` / `select_skin()`, en repartant de zéro si le fichier est absent ou corrompu).
 
 ### Côté Interface (`capycalypse/ui/`)
 - **`app.py` (`App`)** : ouvre la fenêtre `1280×720`, gère la musique (`Audio`), la sauvegarde (`SaveManager`), le calcul de `dt` (temps écoulé depuis l'image précédente) et appelle la `Scene` active à chaque tour de boucle.
-- **`scenes/` (`Scene` et les 4 écrans)** : `App` ne sait jamais quel écran est affiché ; elle appelle toujours `handle_event()`, `update(dt)` et `draw(screen)` grâce au **polymorphisme** :
-  1. `MenuScene` : choix *Jouer*, *Meilleur score*, *Quitter*.
+- **`scenes/` (`Scene` et les 5 écrans)** : `App` ne sait jamais quel écran est affiché ; elle appelle toujours `handle_event()`, `update(dt)` et `draw(screen)` grâce au **polymorphisme** :
+  1. `MenuScene` : choix *Jouer*, *Meilleur score*, *Boutique*, *Quitter*.
   2. `IntroScene` : texte défilant façon générique qui raconte l'histoire (jouée uniquement avant la première partie).
-  3. `PlayScene` : relie le clavier à `World`, dessine les sprites animés via `assets.image()` (cache mémoire) et les effets visuels.
-  4. `GameOverScene` : enregistre le record via `app.save`, affiche *« Nouveau record ! »* si battu, et propose *Rejouer*, *Menu* ou *Quitter*.
+  3. `PlayScene` : relie le clavier à `World`, gère le menu Pause (`P` / `ÉCHAP`), dessine les sprites animés (avec le skin équipé via `ui/skins.py`) via `assets.image()` (cache mémoire) et les effets visuels.
+  4. `ShopScene` : boutique de skins (`Classique`, `Doré`, `Astronaute`, `Robot`) permettant d'acheter avec les pièces sauvegardées (`SaveManager.buy()`) et d'équiper un skin (`SaveManager.select_skin()`).
+  5. `GameOverScene` : enregistre le record via `app.save`, affiche *« Nouveau record ! »* si battu, et propose *Rejouer*, *Menu* ou *Quitter*.
 - **`background.py` (`EvolvingBackground`, `ParallaxStage`, `ScrollingBackground`)** : fait défiler 3 couches de décor à des vitesses différentes (effet de profondeur) et réalise un fondu de 1 s quand `world.stage` change (*Terre → Ciel → Univers*).
 - **`trail.py` (`RainbowTrail`)** & **`hud.py` (`Hud`)** : dessinent respectivement la traînée arc-en-ciel derrière le capybara et le score / pièces / minuteurs de bonus en haut de l'écran.
 
@@ -448,7 +471,7 @@ sequenceDiagram
 
 | Concept | Où dans le code | Pourquoi c'est utile |
 | :--- | :--- | :--- |
-| **Héritage** | `Entity` → `Player`, `Coin`, `Obstacle`, `PowerUp` ; `Scene` → 4 écrans | Évite de copier-coller `x`, `y`, `width`, `height` et `collides()` dans 12 fichiers différents. |
+| **Héritage** | `Entity` → `Player`, `Coin`, `Obstacle`, `PowerUp` ; `Scene` → 5 écrans | Évite de copier-coller `x`, `y`, `width`, `height` et `collides()` dans 12 fichiers différents. |
 | **Polymorphisme** | `update(dt, scroll_speed)` sur chaque entité ; `apply(world)` sur `PowerUp` ; `draw(screen)` sur `Scene` | `World` met à jour tous les obstacles sans faire de gros `if/elif` ; `App` pilote n'importe quel écran de la même façon. |
 | **Multi-hitbox** | `Entity.hitboxes()` surchargée par `LaserDrone` | Permet à un obstacle simple d'avoir 1 hitbox, et au `LaserDrone` d'en avoir 2 (en visée) ou 4 (en tir : drone + base + 2 rayons). |
 | **Découplage UI / Logique** | `World.events`, `World.stage`, dictionnaire `SPRITES` dans `play.py` | La logique ignore les images et les sons : on peut changer les graphismes ou tester la physique avec `pytest` sans toucher aux règles du jeu. |
