@@ -98,10 +98,26 @@ class World:
                     obstacle.active = False               # l'obstacle est détruit
                 else:
                     self.game_over = True
-                    self.events.append("Hits")
+                    self.events.append("hit")                 # pour jouer un son (T36)
+
+    # Paliers des décors : (distance en mètres, nom du monde) (T34)
+    STAGES = [
+        (0, "earth"),       # Terre apocalyptique au départ
+        (1000, "sky"),      # Ciel à partir de 1000 m
+        (2500, "space"),    # Univers à partir de 2500 m
+    ]
 
     # Le score en mètres : grâce à @property, on écrit world.score (sans parenthèses)
     # comme si c'était une variable, mais c'est calculé à partir de distance_px
     @property
     def score(self):
         return int(self.distance_px / config.PIXELS_PER_METER)
+
+    # Le monde actuel selon la distance parcourue (T34) : "earth", "sky" ou "space"
+    @property
+    def stage(self):
+        current = self.STAGES[0][1]              # Par défaut : le premier monde ("earth")
+        for meters, name in self.STAGES:         # On parcourt chaque palier dans l'ordre
+            if self.score >= meters:             # Si le joueur a atteint ce palier...
+                current = name                   # ... on passe dans ce monde
+        return current

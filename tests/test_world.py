@@ -39,3 +39,41 @@ def test_le_score_est_en_metres():
     world = World()
     world.distance_px = 1000
     assert world.score == 20        # 1000 px / 50 px par mètre
+
+
+def test_le_monde_commence_sur_terre():
+    world = World()
+    assert world.stage == "earth"   # Au départ (0 m), on est sur Terre
+
+
+def test_le_monde_change_avec_la_distance():
+    world = World()
+    world.distance_px = 1200 * config.PIXELS_PER_METER      # 1200 m → ciel
+    assert world.stage == "sky"
+
+    world.distance_px = 2600 * config.PIXELS_PER_METER      # 2600 m → espace
+    assert world.stage == "space"
+
+
+def test_le_decor_evolutif_fait_le_fondu_en_1_seconde():
+    import os
+    os.environ["SDL_VIDEODRIVER"] = "dummy"
+    import pygame
+    from capycalypse.ui.background import EvolvingBackground
+
+    pygame.init()
+    screen = pygame.Surface((config.WIDTH, config.HEIGHT))
+    bg = EvolvingBackground()
+
+    assert bg.current_stage == "earth"
+
+    # Début du passage vers le ciel : fondu en cours
+    bg.update(0.5, 400, "sky")
+    assert bg.next_stage == "sky"
+    bg.draw(screen)
+
+    # Après 1 seconde au total : le fondu est fini, le ciel est le décor actif
+    bg.update(0.6, 400, "sky")
+    assert bg.current_stage == "sky"
+    assert bg.next_stage is None
+    bg.draw(screen)

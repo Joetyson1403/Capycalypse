@@ -7,9 +7,10 @@ from capycalypse.logic.player import Player
 from capycalypse.logic.powerups import DoubleCoins, Magnet, PowerUp, Shield
 from capycalypse.logic.world import World
 from capycalypse.ui import assets
-from capycalypse.ui.background import ScrollingBackground, make_placeholder_background
+from capycalypse.ui.background import EvolvingBackground, ScrollingBackground, make_placeholder_background
 from capycalypse.ui.hud import Hud                                           # Affiche le score et les pièces pendant la partie (T25)
 from capycalypse.ui.scenes.scene import Scene
+from capycalypse.ui.trail import RainbowTrail                                # Traînée arc-en-ciel derrière le capybara (T35)
 
 # Sprite par défaut de chaque entité (association classe -> fichier PNG)
 SPRITES = {
@@ -73,7 +74,8 @@ class PlayScene(Scene):
     def __init__(self, app):
         super().__init__(app)
         self.world = World()                                                     # Tout l'état de la partie (T13)
-        self.background = ScrollingBackground(make_placeholder_background())     # Fond qui défile (T14)
+        self.background = EvolvingBackground()                                   # Fond évolutif Terre → ciel → univers (T34)
+        self.trail = RainbowTrail()                                              # Traînée arc-en-ciel (T35)
         self.hud = Hud()                                                         # Score et nombre de pièces en haut de l'écran (T25)
         self.alert_font = pygame.font.Font(None, 36)
         self._entity_slots = {}                                                  # id(entity) -> index séquentiel
@@ -85,9 +87,16 @@ class PlayScene(Scene):
         mouse_down = pygame.mouse.get_pressed()[0]                         # [0] = clic gauche
         self.world.player.thrusting = keys[pygame.K_SPACE] or mouse_down   # ESPACE ou clic = poussée
 
-        # 2. Faire avancer toute la partie (joueur, obstacles, distance), puis le fond.
+        # 2. Faire avancer toute la partie (joueur, obstacles, distance), le fond et la traînée.
         self.world.update(dt)
-        self.background.update(dt, self.world.speed)                       # Le fond suit la vitesse du jeu
+        self.background.update(dt, self.world.speed, self.world.stage)     # Le fond suit la vitesse et le monde actuel (T34)
+        self.trail.update(dt, self.world.player, self.world.speed)         # La traînée suit le capybara (T35)
+
+        # 3. Jouer un son pour chaque message du monde, puis vider la liste (T36).
+        #    À faire avant le game over, sinon on n'entendrait pas le choc.
+        for event in self.world.events:
+            self.app.audio.play(event)
+        self.world.events.clear()
 
         # Vérifier si game over
         if self.world.game_over:
@@ -139,18 +148,18 @@ class PlayScene(Scene):
         return variant[frame_index]
 
     def draw_entity(self, screen, entity):
-        """Dessine le sprite animé correspondant à la classe de l'entité."""
+        """Dessine le sprite animé correspondant à la classe de l'entité (aligné au pixel entier)."""
         name = self._sprite_name_for(entity)
         sprite = assets.image(name, (int(entity.width), int(entity.height)))
-        screen.blit(sprite, (entity.x, entity.y))
+        screen.blit(sprite, (round(entity.x), round(entity.y)))
 
     def _draw_rect_sprite(self, screen, name, rect):
-        """Dessine un sprite redimensionné sur un rectangle (x, y, w, h)."""
+        """Dessine un sprite redimensionné sur un rectangle (x, y, w, h) aligné au pixel entier."""
         x, y, w, h = rect
         iw, ih = int(w), int(h)
         if iw > 0 and ih > 0:
             sprite = assets.image(name, (iw, ih))
-            screen.blit(sprite, (x, y))
+            screen.blit(sprite, (round(x), round(y)))
 
     def _draw_missile_alert(self, screen, missile):
         """Affiche une alerte clignotante sur le bord droit façon Jetpack Joyride avant l'arrivée du missile."""
@@ -200,6 +209,7 @@ class PlayScene(Scene):
         for powerup in self.world.powerups:                                # Les bonus (T32)
             self.draw_entity(screen, powerup)
 
+        self.trail.draw(screen)                                            # Traînée dessinée AVANT le capybara (derrière lui) (T35)
         self.draw_entity(screen, self.world.player)                        # Le capybara
 
         pulse_frame = int(self.world.time * 10) % 2
