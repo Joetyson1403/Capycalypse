@@ -8,6 +8,11 @@ MAGNET_RADIUS = 250                           # l'aimant attire les pièces à m
 MAGNET_SPEED = 900                            # vitesse des pièces attirées, en pixels/seconde
 
 
+def speed_at(time):
+    # Vitesse du décor après « time » secondes : elle augmente, mais ne dépasse jamais MAX_SPEED
+    return min(config.START_SPEED + config.ACCELERATION * time, config.MAX_SPEED)
+
+
 class World:
     # Tout ce qui existe pendant une partie
 
@@ -38,6 +43,9 @@ class World:
         self.player.update(dt)
         for obstacle in self.obstacles:
             obstacle.update(dt, self.speed)
+
+        # Le jeu accélère : nouvelle vitesse pour la prochaine image (T29)
+        self.speed = speed_at(self.time)
 
         # On garde seulement les obstacles encore actifs (pas sortis de l'écran)
         self.obstacles = [o for o in self.obstacles if o.active]   # Fabreique une nouvelle liste avec chaque obstable o de la liste, seulement si o.active est vrai

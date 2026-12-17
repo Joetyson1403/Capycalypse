@@ -1,10 +1,11 @@
 # capycalypse/logic/coin.py
+from capycalypse import config
 from capycalypse.logic.entity import Entity
 
 
 class Coin(Entity):
     def __init__(self, x, y, value=1):
-        super().__init__(x, y, 28, 28)
+        super().__init__(x, y, config.COIN_SIZE, config.COIN_SIZE)
         self.value = value                # combien la pièce rapporte
 
     def update(self, dt, scroll_speed):

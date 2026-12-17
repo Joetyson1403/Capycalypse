@@ -11,6 +11,7 @@ import pygame                  # Fenêtre, dessin, clavier
 
 # 3 Notre propre code
 from capycalypse import config # Nos constantes (taille, FPS...)
+from capycalypse.logic.save import SaveManager   # Lit et écrit la sauvegarde (T27)
 
 # ---------- Constantes du fichier -----------
 
@@ -18,7 +19,7 @@ from capycalypse import config # Nos constantes (taille, FPS...)
 ICON_PATH = Path(__file__).resolve().parent.parent.parent / "assets" / "images" / "icon.png"
 
 class App:
-    def __init__(self):
+    def __init__(self, save_path="save.json"):
         if sys.platform == "win32":                                            # Windows : notre icône dans la barre des tâches
             ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("capycalypse.jeu")
         pygame.init()
@@ -29,6 +30,7 @@ class App:
         self.running = True
         self.scene = None                                                      # La scène affichée (menu, partie...)
         self.intro_seen = False                                                # True une fois l'intro affichée (T21)
+        self.save = SaveManager(save_path)                                     # Sauvegarde JSON unique (T27)
 
     def change_scene(self, scene):
         self.scene = scene                                                     # Remplace l'écran affiché

@@ -2,12 +2,32 @@ import math
 import random
 
 from capycalypse import config
-from capycalypse.logic.obstacles import AtomicBomb, Bird, Laser, LaserDrone, Meteor, Missile
-
-# Les 6 sortes d'obstacles (même chance pour chacune)
-OBSTACLE_TYPES = [Bird, Missile, Meteor, AtomicBomb, Laser, LaserDrone]
 from capycalypse.logic.coin import Coin
-from capycalypse.logic.obstacles import Bird, Missile
+from capycalypse.logic.obstacles import AtomicBomb, Bird, Laser, LaserDrone, Meteor, Missile
+from capycalypse.logic.powerups import DoubleCoins, Magnet, Shield
+
+# Les bonus qui peuvent apparaître (même chance pour chacun)
+POWERUP_TYPES = [Shield, DoubleCoins, Magnet]
+
+# Déblocage des obstacles : (score en mètres, classe), du plus facile au plus difficile
+UNLOCKS = [
+    (0, Bird),
+    (100, Missile),
+    (200, Meteor),
+    (350, AtomicBomb),
+    (500, Laser),
+    (1000, LaserDrone),
+]
+
+
+def available_obstacles(score):
+    # On garde seulement les obstacles dont le palier est atteint
+    return [obstacle_class for meters, obstacle_class in UNLOCKS if score >= meters]
+
+
+def max_gap(score):
+    # L'écart maximal diminue avec le score, sans descendre sous MIN_GAP
+    return max(config.MIN_GAP, config.MAX_GAP - config.GAP_SHRINK * score)
 
 
 class Spawner:
@@ -25,6 +45,9 @@ class Spawner:
         # None = aucun groupe prévu pour l'instant (on attend le prochain obstacle).
         self.distance_until_coins = None
 
+        # Troisième compteur (T32) : temps (en secondes) avant le prochain bonus
+        self.time_until_powerup = self.rng.uniform(config.POWERUP_MIN_TIME, config.POWERUP_MAX_TIME)
+
     def update(self, dt, world):
         # TODO : Actuellement Spawner s'occupe lui meme de rajouter un objet et ne le retourne pas
         # Serait conseillé qu'il ne s'occupe que d'envoyer
@@ -32,24 +55,32 @@ class Spawner:
         # Le compteur diminue de la distance parcourue par le décor
         self.distance_until_next = self.distance_until_next - world.speed * dt
 
-        # Compteur des pièces : quand il arrive à 0, on ajoute un groupe de pièces
+        # Le temps avant le prochain bonus diminue
+        self.time_until_powerup = self.time_until_powerup - dt
+
+        # Compteur des pièces : quand il arrive à 0, on ajoute un groupe de pièces (ou un bonus)
         if self.distance_until_coins is not None:
             self.distance_until_coins = self.distance_until_coins - world.speed * dt
             if self.distance_until_coins <= 0:
-                world.coins.extend(self.create_coin_group())   # extend : ajoute toutes les pièces du groupe
+                if self.time_until_powerup <= 0:
+                    # Un bonus remplace le groupe de pièces : il est donc lui aussi entre deux obstacles
+                    world.powerups.append(self.create_powerup())
+                    self.time_until_powerup = self.rng.uniform(config.POWERUP_MIN_TIME, config.POWERUP_MAX_TIME)
+                else:
+                    world.coins.extend(self.create_coin_group())   # extend : ajoute toutes les pièces du groupe
                 self.distance_until_coins = None
 
         # Compteur arrivé à 0 : nouvel obstacle + nouvel écart au hasard
         if self.distance_until_next <= 0:
-            world.obstacles.append(self.create_obstacle())
-            gap = self.rng.uniform(config.MIN_GAP, config.MAX_GAP)
+            world.obstacles.append(self.create_obstacle(world.score))
+            gap = self.rng.uniform(config.MIN_GAP, max_gap(world.score))
             self.distance_until_next = gap
             # Les pièces arrivent au milieu de l'écart, entre cet obstacle et le suivant
             self.distance_until_coins = gap / 2
 
-    def create_obstacle(self):
-        # Choix du type d'obstacle au hasard
-        obstacle_class = self.rng.choice(OBSTACLE_TYPES)
+    def create_obstacle(self, score):
+        # Choix au hasard parmi les obstacles déjà débloqués (même chance pour chacun)
+        obstacle_class = self.rng.choice(available_obstacles(score))
 
         # Haut du sol (les obstacles ne doivent pas rentrer dedans)
         ground_top = config.HEIGHT - config.GROUND_HEIGHT
@@ -92,8 +123,12 @@ class Spawner:
         lowest = ground_top - config.DRONE_BASE_HEIGHT - config.DRONE_GAP_HEIGHT - 50  # idem au-dessus de la base
         gap_y = self.rng.uniform(highest, lowest)
         return LaserDrone(config.WIDTH, 0, gap_y)
-        # Création juste à droite de l'écran (pas encore visible)
-        return obstacle_class(config.WIDTH, y)
+
+    # Un bonus au hasard, juste à droite de l'écran
+    def create_powerup(self):
+        powerup_class = self.rng.choice(POWERUP_TYPES)
+        y = self.rng.uniform(100, config.HEIGHT - 250)       # mêmes hauteurs que les pièces
+        return powerup_class(config.WIDTH + 50, y)
 
     # Une ligne ou une vague de 8 pièces
     def create_coin_group(self):
