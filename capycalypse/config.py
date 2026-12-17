@@ -23,6 +23,7 @@ PIXELS_PER_METER = 50
 # Génération des obstacles (en pixels de distance)
 MIN_GAP = 350
 MAX_GAP = 700
+GAP_SHRINK = 0.35  # pixels retirés à l'écart maximal pour chaque mètre parcouru (T29)
 
 # Paramètres obstacle oiseau
 BIRD_WIDTH = 48

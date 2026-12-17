@@ -4,8 +4,25 @@ import random
 from capycalypse import config
 from capycalypse.logic.obstacles import AtomicBomb, Bird, Laser, LaserDrone, Meteor, Missile
 
-# Les 6 sortes d'obstacles (même chance pour chacune)
-OBSTACLE_TYPES = [Bird, Missile, Meteor, AtomicBomb, Laser, LaserDrone]
+# Déblocage des obstacles : (score en mètres, classe), du plus facile au plus difficile
+UNLOCKS = [
+    (0, Bird),
+    (100, Missile),
+    (200, Meteor),
+    (350, AtomicBomb),
+    (500, Laser),
+    (1000, LaserDrone),
+]
+
+
+def available_obstacles(score):
+    # On garde seulement les obstacles dont le palier est atteint
+    return [obstacle_class for meters, obstacle_class in UNLOCKS if score >= meters]
+
+
+def max_gap(score):
+    # L'écart maximal diminue avec le score, sans descendre sous MIN_GAP
+    return max(config.MIN_GAP, config.MAX_GAP - config.GAP_SHRINK * score)
 
 
 class Spawner:
@@ -28,12 +45,12 @@ class Spawner:
 
         # Compteur arrivé à 0 : nouvel obstacle + nouvel écart au hasard
         if self.distance_until_next <= 0:
-            world.obstacles.append(self.create_obstacle())
-            self.distance_until_next = self.rng.uniform(config.MIN_GAP, config.MAX_GAP)
+            world.obstacles.append(self.create_obstacle(world.score))
+            self.distance_until_next = self.rng.uniform(config.MIN_GAP, max_gap(world.score))
 
-    def create_obstacle(self):
-        # Choix du type d'obstacle au hasard
-        obstacle_class = self.rng.choice(OBSTACLE_TYPES)
+    def create_obstacle(self, score):
+        # Choix au hasard parmi les obstacles déjà débloqués (même chance pour chacun)
+        obstacle_class = self.rng.choice(available_obstacles(score))
 
         # Haut du sol (les obstacles ne doivent pas rentrer dedans)
         ground_top = config.HEIGHT - config.GROUND_HEIGHT
