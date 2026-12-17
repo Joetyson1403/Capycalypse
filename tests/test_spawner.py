@@ -39,8 +39,9 @@ def test_un_obstacle_apparait_apres_l_ecart():
     spawner = Spawner(random.Random(42))
     world = FakeWorld()
 
-    # Agir : 2 secondes à 400 px/s = 800 px, plus que MAX_GAP (700)
-    for _ in range(120):
+    # Agir : assez de temps pour dépasser MAX_GAP à la vitesse de départ
+    frames = int((config.MAX_GAP / config.START_SPEED + 0.5) * 60)
+    for _ in range(frames):
         spawner.update(DT, world)
 
     # Vérifier
@@ -89,8 +90,9 @@ def test_les_obstacles_arrivent_sans_fin():
     for _ in range(60 * 60 * 5):
         spawner.update(DT, world)
 
-    # Vérifier : 5 min à 400 px/s = 120'000 px, donc au moins 120'000 / MAX_GAP obstacles
-    assert len(world.obstacles) >= 120000 // config.MAX_GAP
+    # Vérifier : 5 min à START_SPEED, donc au moins distance / MAX_GAP obstacles
+    distance_5min = config.START_SPEED * 60 * 5
+    assert len(world.obstacles) >= int(distance_5min // config.MAX_GAP)
 
 
 def test_un_obstacle_apparait_a_droite():

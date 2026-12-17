@@ -100,3 +100,11 @@ def test_l_ecart_maximal_diminue_avec_le_score():
 
 def test_l_ecart_maximal_ne_descend_pas_sous_min_gap():
     assert max_gap(1000000) == config.MIN_GAP
+
+
+def test_le_missile_apparait_avec_marge_d_alerte():
+    # Vérifie que les missiles apparaissent hors écran pour laisser l'alerte clignoter avant l'impact
+    spawner = Spawner(random.Random(42))
+    missiles = [o for o in (spawner.create_obstacle(10000) for _ in range(200)) if isinstance(o, Missile)]
+    assert len(missiles) > 0
+    assert all(m.x == config.WIDTH + config.MISSILE_WARNING_OFFSET for m in missiles)
