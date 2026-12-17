@@ -13,12 +13,13 @@ import pygame                  # Fenêtre, dessin, clavier
 # 3 Notre propre code
 from capycalypse import config # Nos constantes (taille, FPS...)
 from capycalypse.logic.save import SaveManager   # Lit et écrit la sauvegarde (T27)
+from capycalypse.paths import assets_dir         # Chemins compatibles dev + exécutable Store
 from capycalypse.ui.audio import Audio           # Musique et effets sonores (T36)
 
 # ---------- Constantes du fichier -----------
 
-# Chemin de l'icône Capybara : app.py → ui → capycalypse → racine, puis assets/images
-ICON_PATH = Path(__file__).resolve().parent.parent.parent / "assets" / "images" / "icon.png"
+# Chemin de l'icône Capybara (fonctionne aussi en exécutable PyInstaller / MSIX)
+ICON_PATH = assets_dir() / "images" / "icon.png"
 MAX_DT = 0.05                  # Borne dt à 50 ms max pour éviter les sauts si la fenêtre est déplacée
 
 
@@ -93,7 +94,7 @@ def _snap_dt(raw_dt, refresh_rate):
 
 
 class App:
-    def __init__(self, save_path="save.json"):
+    def __init__(self, save_path=None):
         # 0 = plus proche voisin (pixel art toujours net, jamais de flou bilinéaire)
         os.environ.setdefault("SDL_RENDER_SCALE_QUALITY", "0")
         if sys.platform == "win32":                                            # Windows : icône barre des tâches + DPI net
