@@ -4,9 +4,17 @@ os.environ["SDL_VIDEODRIVER"] = "dummy"   # pygame sans vraie fenêtre (à mettr
 
 import pygame
 
-from capycalypse.ui.app import App
+from capycalypse.ui.app import App, _snap_dt
 from capycalypse.ui.scenes.scene import Scene
 from capycalypse.ui.scenes.demo_scene import DemoScene
+
+
+def test_snap_dt_cale_les_micro_variations_sur_la_frequence_ecran():
+    # Entre 16,2 ms et 17,6 ms à 60 Hz → exactement 1/60 s
+    assert _snap_dt(0.0162, 60) == 1.0 / 60
+    assert _snap_dt(0.0176, 60) == 1.0 / 60
+    # Une frame sautée (~33,3 ms) → exactement 2/60 s
+    assert _snap_dt(0.0335, 60) == 2.0 / 60
 
 
 def test_au_depart_il_n_y_a_pas_de_scene():

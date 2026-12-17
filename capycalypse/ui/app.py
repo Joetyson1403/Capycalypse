@@ -36,6 +36,61 @@ def _enable_windows_dpi_awareness():
             pass
 
 
+def _get_refresh_rate():
+    """Lit la fréquence réelle de l'écran Windows (ex. 60, 120, 144 Hz), sinon config.FPS."""
+    if sys.platform != "win32":
+        return config.FPS
+    try:
+        # Structure DEVMODE minimale pour lire dmDisplayFrequency via EnumDisplaySettingsW
+        class _DevMode(ctypes.Structure):
+            _fields_ = [
+                ("dmDeviceName", ctypes.c_wchar * 32),
+                ("dmSpecVersion", ctypes.c_ushort),
+                ("dmDriverVersion", ctypes.c_ushort),
+                ("dmSize", ctypes.c_ushort),
+                ("dmDriverExtra", ctypes.c_ushort),
+                ("dmFields", ctypes.c_uint),
+                ("dmPositionX", ctypes.c_long),
+                ("dmPositionY", ctypes.c_long),
+                ("dmDisplayOrientation", ctypes.c_uint),
+                ("dmDisplayFixedOutput", ctypes.c_uint),
+                ("dmColor", ctypes.c_short),
+                ("dmDuplex", ctypes.c_short),
+                ("dmYResolution", ctypes.c_short),
+                ("dmTTOption", ctypes.c_short),
+                ("dmCollate", ctypes.c_short),
+                ("dmFormName", ctypes.c_wchar * 32),
+                ("dmLogPixels", ctypes.c_ushort),
+                ("dmBitsPerPel", ctypes.c_uint),
+                ("dmPelsWidth", ctypes.c_uint),
+                ("dmPelsHeight", ctypes.c_uint),
+                ("dmDisplayFlags", ctypes.c_uint),
+                ("dmDisplayFrequency", ctypes.c_uint),
+            ]
+
+        dm = _DevMode()
+        dm.dmSize = ctypes.sizeof(_DevMode)
+        # -1 = ENUM_CURRENT_SETTINGS (mode actif de l'écran)
+        if ctypes.windll.user32.EnumDisplaySettingsW(None, -1, ctypes.byref(dm)):
+            if 30 <= dm.dmDisplayFrequency <= 360:
+                return int(dm.dmDisplayFrequency)
+    except (AttributeError, OSError):
+        pass
+    return config.FPS
+
+
+def _snap_dt(raw_dt, refresh_rate):
+    """Cale dt sur un multiple exact de 1 / refresh_rate quand VSync est verrouillé.
+    Supprime les micro-variations du compositeur Windows (ex. 16,2 ms <-> 17,6 ms)
+    qui font vibrer les obstacles en mouvement horizontal."""
+    frame_time = 1.0 / refresh_rate
+    # Si la durée mesurée correspond à 1, 2 ou 3 rafraîchissements, on prend la durée exacte
+    for frames in (1, 2, 3):
+        if abs(raw_dt - frames * frame_time) < frame_time * 0.35:
+            return frames * frame_time
+    return min(raw_dt, MAX_DT)
+
+
 class App:
     def __init__(self, save_path="save.json"):
         # 0 = plus proche voisin (pixel art toujours net, jamais de flou bilinéaire)
@@ -46,6 +101,7 @@ class App:
         pygame.init()
         pygame.display.set_icon(pygame.image.load(ICON_PATH))                  # Icône Capybara dans la fenêtre du jeu
         self.vsync_enabled = False
+        self.refresh_rate = _get_refresh_rate()                                # Fréquence réelle de l'écran (ex. 60 Hz)
         self.screen = self._create_screen()                                    # Fenêtre nette avec VSync si disponible
         pygame.display.set_caption("Capycalypse")                              # Nom du jeu sur la fenêtre
         self.clock = pygame.time.Clock()                                       # Horloge de secours si VSync indisponible
@@ -76,8 +132,14 @@ class App:
         last_time = time.perf_counter()                                        # Mesure précise à la microseconde
         while self.running:
             now = time.perf_counter()
-            dt = min(now - last_time, MAX_DT)                                  # Temps écoulé depuis l'image précédente
+            raw_dt = now - last_time                                           # Temps réel depuis l'image précédente
             last_time = now
+
+            if self.vsync_enabled:
+                # Calage exact sur la fréquence de l'écran : chaque image déplace les obstacles d'un pas constant
+                dt = _snap_dt(raw_dt, self.refresh_rate)
+            else:
+                dt = min(raw_dt, MAX_DT)
 
             for event in pygame.event.get():
                 if event.type == pygame.QUIT:                                  # Arrête le jeu
@@ -88,7 +150,7 @@ class App:
             self.scene.draw(self.screen)                                       # 3. dessiner
             pygame.display.flip()                                              # Affiche (synchronisé VSync si actif)
 
-            if not self.vsync_enabled:
-                # Sans VSync : tick_busy_loop est bien plus régulier que tick() sur Windows
-                self.clock.tick_busy_loop(config.FPS)
+            if not self.vsync_enabled or raw_dt < 0.25 / self.refresh_rate:
+                # Sans VSync (ou si le pilote GPU ignore VSync) : cadence régulière sans déchirure excessive
+                self.clock.tick_busy_loop(self.refresh_rate)
         pygame.quit()
