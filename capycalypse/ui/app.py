@@ -103,6 +103,7 @@ class App:
         pygame.init()
         pygame.display.set_icon(pygame.image.load(ICON_PATH))                  # Icône Capybara dans la fenêtre du jeu
         self.vsync_enabled = False
+        self.fullscreen = False                                                # True quand F11 active le plein écran
         self.refresh_rate = _get_refresh_rate()                                # Fréquence réelle de l'écran (ex. 60 Hz)
         self.screen = self._create_screen()                                    # Fenêtre nette avec VSync si disponible
         pygame.display.set_caption("Capycalypse")                              # Nom du jeu sur la fenêtre
@@ -119,14 +120,21 @@ class App:
         # En mode test sans écran ("dummy"), on évite SCALED/vsync pour rester silencieux et rapide
         if os.environ.get("SDL_VIDEODRIVER") == "dummy":
             return pygame.display.set_mode(size)
+        flags = pygame.SCALED | (pygame.FULLSCREEN if self.fullscreen else 0)
         try:
-            screen = pygame.display.set_mode(size, pygame.SCALED, vsync=1)
+            screen = pygame.display.set_mode(size, flags, vsync=1)
             self.vsync_enabled = True
             return screen
         except pygame.error:
             # Repli si la carte graphique ou le pilote ne supporte pas SCALED/vsync
             self.vsync_enabled = False
-            return pygame.display.set_mode(size)
+            fallback_flags = pygame.FULLSCREEN if self.fullscreen else 0
+            return pygame.display.set_mode(size, fallback_flags)
+
+    def toggle_fullscreen(self):
+        """Bascule proprement entre fenêtre 1280×720 et plein écran (touche F11)."""
+        self.fullscreen = not self.fullscreen
+        self.screen = self._create_screen()
 
     def change_scene(self, scene):
         self.scene = scene                                                     # Remplace l'écran affiché
@@ -136,6 +144,8 @@ class App:
             self.running = False
         elif event.type == pygame.KEYDOWN and event.key == pygame.K_m:         # M : coupe / remet le son, sur tous les écrans (T36)
             self.audio.toggle_mute()
+        elif event.type == pygame.KEYDOWN and event.key == pygame.K_F11:       # F11 : bascule plein écran
+            self.toggle_fullscreen()
         else:
             self.scene.handle_event(event)
 

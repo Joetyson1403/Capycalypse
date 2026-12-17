@@ -31,10 +31,11 @@ def test_entree_sur_rejouer_relance_une_partie(tmp_path):
     assert isinstance(app.scene, PlayScene)
 
 
-def test_espace_sur_rejouer_relance_une_partie(tmp_path):
+def test_espace_ne_relance_pas_accidentellement_la_partie(tmp_path):
+    # ESPACE est ignoré sur Game Over : seul ENTRÉE (ou R) relance la partie
     app, scene = make_scene(tmp_path)
     press(scene, pygame.K_SPACE)
-    assert isinstance(app.scene, PlayScene)
+    assert app.scene is scene
 
 
 def test_bas_puis_entree_retourne_au_menu(tmp_path):

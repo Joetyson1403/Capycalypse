@@ -109,8 +109,8 @@ class Spawner:
             return Meteor(config.WIDTH, start_y, angle)
 
         if obstacle_class == AtomicBomb:
-            # Elle tombe du haut, déjà visible, dans la moitié droite de l'écran
-            x = self.rng.uniform(config.WIDTH / 2, config.WIDTH - config.BOMB_WIDTH)
+            # Elle tombe du haut dans le tiers droit de l'écran pour laisser le temps de réagir
+            x = self.rng.uniform(config.WIDTH * 0.68, config.WIDTH - config.BOMB_WIDTH)
             return AtomicBomb(x)
 
         if obstacle_class == Laser:

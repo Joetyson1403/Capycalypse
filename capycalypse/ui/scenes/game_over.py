@@ -7,6 +7,7 @@ from capycalypse import config
 from capycalypse.ui import assets, theme
 from capycalypse.ui.background import EvolvingBackground
 from capycalypse.ui.scenes.scene import Scene
+from capycalypse.ui.skins import has_affordable_locked_skin
 
 
 class GameOverScene(Scene):
@@ -76,7 +77,7 @@ class GameOverScene(Scene):
             self.selected = (self.selected + 1) % len(self.OPTIONS)
         elif event.key == pygame.K_UP:                              # Flèche haut : choix précédent
             self.selected = (self.selected - 1) % len(self.OPTIONS)
-        elif event.key in (pygame.K_RETURN, pygame.K_SPACE):        # ENTRÉE ou ESPACE : valide le choix
+        elif event.key == pygame.K_RETURN:                          # ENTRÉE uniquement (évite un relancement involontaire avec ESPACE)
             self.choose()
         elif event.key == pygame.K_r:                               # R : raccourci pour "Rejouer"
             self.selected = 0
@@ -139,15 +140,25 @@ class GameOverScene(Scene):
             best = self.app.save.data["best_score"]
             theme.draw_text_shadow(screen, self.info_font, f"Meilleur score : {best} m", theme.MUTED, (cx, 314))
 
-        # 4. Boutons Rejouer / Menu / Quitter
+        # 4. Indique si un nouveau skin peut être acheté en boutique
+        if has_affordable_locked_skin(self.app.save.data):
+            theme.draw_text_shadow(
+                screen,
+                self.hint_font,
+                "Nouveau skin disponible dans la Boutique !",
+                theme.GOLD,
+                (cx, 376),
+            )
+
+        # 5. Boutons Rejouer / Menu / Quitter
         for i, (option, rect) in enumerate(zip(self.OPTIONS, self._button_rects)):
             theme.draw_button(screen, self.font, option, rect, selected=(i == self.selected))
 
-        # 5. Bandeau d'aides clavier en bas
+        # 6. Bandeau d'aides clavier en bas
         hints = [
+            ("ENTRÉE", "Valider"),
             ("R", "Rejouer"),
             ("ÉCHAP", "Menu"),
-            ("ENTRÉE", "Valider"),
             ("M", "Son"),
         ]
         theme.draw_hints_bar(screen, self.hint_font, hints)

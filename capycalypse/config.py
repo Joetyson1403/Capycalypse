@@ -60,7 +60,7 @@ METEOR_EXCESS_SPEED = 110  # pixels/s en + du décor vers la gauche
 # Paramètres obstacle bombe atomique (tombe tout droit en accélérant)
 BOMB_WIDTH = 56
 BOMB_HEIGHT = 86
-BOMB_GRAVITY = 180  # pixels/s² : chute douce, lisible et esquivable
+BOMB_GRAVITY = 155  # pixels/s² : chute douce, très lisible et esquivable
 
 # Paramètres drone laser (en haut de l'écran, tire un rayon vertical)
 DRONE_WIDTH = 86
