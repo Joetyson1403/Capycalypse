@@ -25,11 +25,6 @@ class World:
         self.game_over = False                # True quand le joueur a perdu (T18)
         self.events = []                      # messages pour l'interface : "coin", "hit"...
 
-    @property
-    def score(self):
-        # Le score est la distance parcourue, en mètres entiers
-        return int(self.distance_px / config.PIXELS_PER_METER)
-
     def update(self, dt):
         if self.game_over:                    # partie perdue : plus rien ne bouge
             return

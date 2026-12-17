@@ -2,6 +2,7 @@ import math
 import random
 
 from capycalypse import config
+from capycalypse.logic.coin import Coin
 from capycalypse.logic.obstacles import AtomicBomb, Bird, Laser, LaserDrone, Meteor, Missile
 
 # Déblocage des obstacles : (score en mètres, classe), du plus facile au plus difficile
@@ -23,10 +24,6 @@ def available_obstacles(score):
 def max_gap(score):
     # L'écart maximal diminue avec le score, sans descendre sous MIN_GAP
     return max(config.MIN_GAP, config.MAX_GAP - config.GAP_SHRINK * score)
-# Les 6 sortes d'obstacles (même chance pour chacune)
-OBSTACLE_TYPES = [Bird, Missile, Meteor, AtomicBomb, Laser, LaserDrone]
-from capycalypse.logic.coin import Coin
-from capycalypse.logic.obstacles import Bird, Missile
 
 
 class Spawner:
@@ -60,8 +57,8 @@ class Spawner:
 
         # Compteur arrivé à 0 : nouvel obstacle + nouvel écart au hasard
         if self.distance_until_next <= 0:
-            world.obstacles.append(self.create_obstacle())
-            gap = self.rng.uniform(config.MIN_GAP, config.MAX_GAP)
+            world.obstacles.append(self.create_obstacle(world.score))
+            gap = self.rng.uniform(config.MIN_GAP, max_gap(world.score))
             self.distance_until_next = gap
             # Les pièces arrivent au milieu de l'écart, entre cet obstacle et le suivant
             self.distance_until_coins = gap / 2
@@ -111,8 +108,6 @@ class Spawner:
         lowest = ground_top - config.DRONE_BASE_HEIGHT - config.DRONE_GAP_HEIGHT - 50  # idem au-dessus de la base
         gap_y = self.rng.uniform(highest, lowest)
         return LaserDrone(config.WIDTH, 0, gap_y)
-        # Création juste à droite de l'écran (pas encore visible)
-        return obstacle_class(config.WIDTH, y)
 
     # Une ligne ou une vague de 8 pièces
     def create_coin_group(self):
