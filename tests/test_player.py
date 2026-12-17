@@ -14,8 +14,8 @@ def test_player_initializes_with_default_state():
 	player = Player()
 
 	# Vérifier : il commence au milieu à gauche, immobile, sans poussée.
-	assert (player.x, player.y) == (200, config.HEIGHT / 2)
-	assert (player.width, player.height) == (64, 48)
+	assert (player.x, player.y) == (config.PLAYER_X, config.HEIGHT / 2)
+	assert (player.width, player.height) == (config.PLAYER_WIDTH, config.PLAYER_HEIGHT)
 	assert player.vy == 0
 	assert player.thrusting is False
 
