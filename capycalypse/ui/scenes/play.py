@@ -6,7 +6,7 @@ from capycalypse.logic.obstacles import AtomicBomb, Bird, Laser, LaserDrone, Met
 from capycalypse.logic.player import Player
 from capycalypse.logic.world import World
 from capycalypse.ui import assets
-from capycalypse.ui.background import ScrollingBackground, make_placeholder_background
+from capycalypse.ui.background import EvolvingBackground, ScrollingBackground, make_placeholder_background
 from capycalypse.ui.hud import Hud                                           # Affiche le score et les pièces pendant la partie (T25)
 from capycalypse.ui.scenes.scene import Scene
 from capycalypse.ui.trail import RainbowTrail                                # Traînée arc-en-ciel derrière le capybara (T35)
@@ -61,7 +61,7 @@ class PlayScene(Scene):
     def __init__(self, app):
         super().__init__(app)
         self.world = World()                                                     # Tout l'état de la partie (T13)
-        self.background = ScrollingBackground(make_placeholder_background())     # Fond qui défile (T14)
+        self.background = EvolvingBackground()                                   # Fond évolutif Terre → ciel → univers (T34)
         self.trail = RainbowTrail()                                              # Traînée arc-en-ciel (T35)
         self.hud = Hud()                                                         # Score et nombre de pièces en haut de l'écran (T25)
         self.alert_font = pygame.font.Font(None, 36)
@@ -76,8 +76,14 @@ class PlayScene(Scene):
 
         # 2. Faire avancer toute la partie (joueur, obstacles, distance), le fond et la traînée.
         self.world.update(dt)
-        self.background.update(dt, self.world.speed)                       # Le fond suit la vitesse du jeu
+        self.background.update(dt, self.world.speed, self.world.stage)     # Le fond suit la vitesse et le monde actuel (T34)
         self.trail.update(dt, self.world.player, self.world.speed)         # La traînée suit le capybara (T35)
+
+        # 3. Jouer un son pour chaque message du monde, puis vider la liste (T36).
+        #    À faire avant le game over, sinon on n'entendrait pas le choc.
+        for event in self.world.events:
+            self.app.audio.play(event)
+        self.world.events.clear()
 
         # Vérifier si game over
         if self.world.game_over:
