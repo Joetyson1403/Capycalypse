@@ -214,7 +214,9 @@ classDiagram
     class MenuScene {
         +int selected
         +bool showing_best_score
+        +float time
         +handle_event(event)
+        +update(dt)
         +choose()
         +draw(screen)
     }
@@ -233,6 +235,10 @@ classDiagram
         +EvolvingBackground background
         +RainbowTrail trail
         +Hud hud
+        +bool paused
+        +int pause_selected
+        +toggle_pause()
+        +handle_event(event)
         +update(dt)
         +draw_entity(screen, entity)
         +draw(screen)
@@ -242,7 +248,9 @@ classDiagram
         +World world
         +int selected
         +bool new_record
+        +float time
         +handle_event(event)
+        +update(dt)
         +choose()
         +draw(screen)
     }
@@ -344,7 +352,7 @@ classDiagram
     GameOverScene ..> MenuScene
 ```
 
-> **Note :** `config.py` (toutes les constantes) et `ui/assets.py` (cache d'images `assets.image()`) sont des modules de constantes/fonctions sans classe ; c'est pourquoi ils n'apparaissent pas comme des classes dans ce diagramme.
+> **Note :** `config.py` (constantes), `paths.py` (chemins bundle/sauvegarde), `ui/assets.py` (cache d'images) et `ui/theme.py` (style des boutons/panneaux) sont des modules de constantes/fonctions sans classe ; c'est pourquoi ils n'apparaissent pas comme des classes dans ce diagramme.
 
 ---
 
