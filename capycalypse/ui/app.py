@@ -11,7 +11,7 @@ import pygame                  # Fenêtre, dessin, clavier
 
 # 3 Notre propre code
 from capycalypse import config # Nos constantes (taille, FPS...)
-from capycalypse.logic.save import SaveManager
+from capycalypse.logic.save import SaveManager   # Lit et écrit la sauvegarde (T27)
 
 # ---------- Constantes du fichier -----------
 

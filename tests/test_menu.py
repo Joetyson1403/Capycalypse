@@ -50,14 +50,14 @@ def test_fleche_haut_depuis_jouer_va_tout_en_bas(tmp_path):
 def test_entree_sur_jouer_lance_l_intro_la_premiere_fois(tmp_path):
     app, menu = make_menu(tmp_path)
     press(menu, pygame.K_RETURN)
-    assert isinstance(app.scene, IntroScene)
+    assert isinstance(app.scene, IntroScene)   # l'intro s'affiche avant la première partie
 
 
 def test_entree_sur_jouer_lance_la_partie_si_intro_deja_vue(tmp_path):
     app, menu = make_menu(tmp_path)
     app.intro_seen = True
     press(menu, pygame.K_RETURN)
-    assert isinstance(app.scene, PlayScene)
+    assert isinstance(app.scene, PlayScene)   # la scène affichée est maintenant la partie
 
 
 def test_entree_sur_quitter_ferme_le_jeu(tmp_path):
