@@ -7,10 +7,11 @@ import pygame
 from capycalypse import config
 from capycalypse.ui import assets, theme
 from capycalypse.ui.scenes.scene import Scene
+from capycalypse.ui.skins import has_affordable_locked_skin, skin_frames
 
 
 class MenuScene(Scene):
-    """Menu principal illustré (écran titre CAPYCALYPSE en flammes + braises animées)."""
+    """Menu principal illustré : écran titre CAPYCALYPSE, gros bouton Jouer, skin actif et bouton Son."""
 
     OPTIONS = ["Jouer", "Meilleur score", "Boutique", "Quitter"]    # Les choix affichés, dans l'ordre
 
@@ -21,12 +22,13 @@ class MenuScene(Scene):
         self.time = 0.0                                             # Temps écoulé pour les animations du menu
 
         # Polices utilisées sur l'écran d'accueil
-        self.font = pygame.font.Font(None, 40)                      # Texte des boutons
+        self.play_font = pygame.font.Font(None, 50)                 # Grand bouton principal JOUER
+        self.font = pygame.font.Font(None, 34)                      # Boutons secondaires
         self.score_font = pygame.font.Font(None, 84)                # Chiffre du meilleur score
         self.info_font = pygame.font.Font(None, 34)                 # Pièces cumulées et infos
         self.hint_font = pygame.font.Font(None, 24)                 # Bandeau d'aides en bas
 
-        # Illustration d'écran titre CAPYCALYPSE (1280×720)
+        # Illustration d'écran titre CAPYCALYPSE (1280×720, nettoyée)
         self.bg_image = assets.image("menu_bg.png", (config.WIDTH, config.HEIGHT))
 
         # Braises animées qui flottent doucement devant l'illustration
@@ -34,10 +36,11 @@ class MenuScene(Scene):
 
         # Voile sombre utilisé uniquement lorsqu'on ouvre la carte « Meilleur score »
         self._modal_veil = pygame.Surface((config.WIDTH, config.HEIGHT), pygame.SRCALPHA)
-        self._modal_veil.fill((12, 6, 12, 165))
+        self._modal_veil.fill((12, 6, 12, 175))
 
-        # Rectangles cliquables des boutons (placés proprement sous le sous-titre)
+        # Rectangles cliquables : 1 gros bouton JOUER + 3 boutons secondaires alignés dessous
         self._button_rects = self._build_button_rects()
+        self._mute_rect = pygame.Rect(config.WIDTH - 166, 16, 148, 38)
 
     def _create_embers(self, count):
         """Crée des particules de braises chaudes pour rendre l'écran titre vivant."""
@@ -55,12 +58,19 @@ class MenuScene(Scene):
         ]
 
     def _build_button_rects(self):
-        """Calcule les rectangles centrés des boutons sous le logo CAPYCALYPSE."""
-        btn_w, btn_h = 340, 38
-        start_y = 479
-        gap = 45
-        x = (config.WIDTH - btn_w) // 2
-        return [pygame.Rect(x, start_y + i * gap, btn_w, btn_h) for i in range(len(self.OPTIONS))]
+        """1 grand bouton JOUER centré + 3 boutons secondaires côte à côte dessous."""
+        cx = config.WIDTH // 2
+        play_rect = pygame.Rect(cx - 210, 488, 420, 58)
+
+        sub_w, sub_h, gap = 216, 46, 18
+        total_w = sub_w * 3 + gap * 2
+        start_x = cx - total_w // 2
+        sub_y = 568
+        sub_rects = [
+            pygame.Rect(start_x + i * (sub_w + gap), sub_y, sub_w, sub_h)
+            for i in range(3)
+        ]
+        return [play_rect] + sub_rects
 
     def update(self, dt):
         """Fait monter doucement les braises sur l'écran titre."""
@@ -80,6 +90,10 @@ class MenuScene(Scene):
             return
 
         if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+            if self._mute_rect.collidepoint(event.pos):
+                if hasattr(self.app, "audio"):
+                    self.app.audio.toggle_mute()
+                return
             if self.showing_best_score:
                 self.showing_best_score = False
                 return
@@ -102,6 +116,10 @@ class MenuScene(Scene):
             self.selected = (self.selected + 1) % len(self.OPTIONS)
         elif event.key == pygame.K_UP:                              # Flèche haut : choix précédent
             self.selected = (self.selected - 1) % len(self.OPTIONS)
+        elif event.key == pygame.K_RIGHT and self.selected >= 1:    # Flèche droite sur la rangée du bas
+            self.selected = 1 + ((self.selected - 1 + 1) % 3)
+        elif event.key == pygame.K_LEFT and self.selected >= 1:     # Flèche gauche sur la rangée du bas
+            self.selected = 1 + ((self.selected - 1 - 1) % 3)
         elif event.key in (pygame.K_RETURN, pygame.K_SPACE):        # ENTRÉE ou ESPACE : valide le choix
             self.choose()
 
@@ -121,6 +139,33 @@ class MenuScene(Scene):
         elif self.selected == 3:                                    # "Quitter"
             self.app.running = False                                # Arrête la boucle du jeu → ferme la fenêtre
 
+    def _draw_top_widgets(self, screen):
+        """Affiche en haut le profil (skin équipé, record, pièces) et le bouton Son cliquable."""
+        best = self.app.save.data["best_score"]
+        coins = self.app.save.data["coins"]
+        frames = skin_frames(self.app.save.data.get("current_skin", "classic"))
+        skin_img = assets.image(frames[int(self.time * 6) % len(frames)], (44, 33))
+
+        badge = f"Record : {best} m   ·   Pièces : {coins}"
+        badge_surf = self.hint_font.render(badge, True, theme.CREAM)
+        bw = 56 + badge_surf.get_width() + 18
+        box = pygame.Surface((bw, 44), pygame.SRCALPHA)
+        pygame.draw.rect(box, (18, 10, 14, 195), (0, 0, bw, 44), border_radius=10)
+        pygame.draw.rect(box, (*theme.ORANGE, 190), (0, 0, bw, 44), width=2, border_radius=10)
+        box.blit(skin_img, (8, 5))
+        box.blit(badge_surf, (58, 13))
+        screen.blit(box, (18, 16))
+
+        # Bouton Son cliquable en haut à droite
+        muted = bool(getattr(getattr(self.app, "audio", None), "muted", False))
+        mute_label = "Son : MUET" if muted else "Son : ON"
+        mute_col = theme.RED if muted else theme.GOLD
+        mbox = pygame.Surface((self._mute_rect.width, self._mute_rect.height), pygame.SRCALPHA)
+        pygame.draw.rect(mbox, (18, 10, 14, 195), (0, 0, self._mute_rect.width, self._mute_rect.height), border_radius=10)
+        pygame.draw.rect(mbox, (*mute_col, 200), (0, 0, self._mute_rect.width, self._mute_rect.height), width=2, border_radius=10)
+        screen.blit(mbox, self._mute_rect.topleft)
+        theme.draw_text_shadow(screen, self.hint_font, mute_label, mute_col, self._mute_rect.center, offset=(1, 1))
+
     def _draw_best_score_card(self, screen):
         """Affiche la carte du meilleur score et des pièces cumulées (T27)."""
         screen.blit(self._modal_veil, (0, 0))
@@ -131,7 +176,7 @@ class MenuScene(Scene):
         theme.draw_panel(screen, panel_rect, border_color=theme.GOLD)
 
         cx = config.WIDTH // 2
-        theme.draw_text_shadow(screen, self.font, "MEILLEUR SCORE", theme.GOLD, (cx, 264))
+        theme.draw_text_shadow(screen, self.play_font, "MEILLEUR SCORE", theme.GOLD, (cx, 264))
         theme.draw_text_shadow(screen, self.score_font, f"{best} m", theme.CREAM, (cx, 348), offset=(3, 4))
 
         # Ligne des pièces avec le sprite animé de pièce
@@ -159,33 +204,30 @@ class MenuScene(Scene):
         for ember in self._embers:
             pygame.draw.rect(screen, ember["color"], (round(ember["x"]), round(ember["y"]), ember["size"], ember["size"]))
 
-        # 3. Soit la carte du record, soit le panneau des boutons centré sous le sous-titre
+        # 3. Pastille profil + bouton Son en haut
+        self._draw_top_widgets(screen)
+
+        # 4. Soit la carte du record, soit les boutons bien aérés sous le logo
         if self.showing_best_score:
             self._draw_best_score_card(screen)
         else:
-            # Panneau sombre compact qui laisse le logo et le capybara jetpack entièrement visibles
-            panel_rect = (config.WIDTH // 2 - 275, 466, 550, 194)
-            theme.draw_panel(screen, panel_rect, border_color=theme.ORANGE, bg_alpha=225)
-
+            # Grand bouton principal JOUER + 3 boutons secondaires dessous
             for i, (label, rect) in enumerate(zip(self.OPTIONS, self._button_rects)):
-                theme.draw_button(screen, self.font, label, rect, selected=(i == self.selected))
+                font = self.play_font if i == 0 else self.font
+                accent = theme.GOLD if i == 0 else theme.ORANGE
+                theme.draw_button(screen, font, label, rect, selected=(i == self.selected), accent=accent)
 
-            # Petit rappel discret du record dans le coin haut gauche
-            best = self.app.save.data["best_score"]
-            coins = self.app.save.data["coins"]
-            badge = f"Record : {best} m   ·   Pièces : {coins}"
-            badge_surf = self.hint_font.render(badge, True, theme.CREAM)
-            bw = badge_surf.get_width() + 24
-            box = pygame.Surface((bw, 34), pygame.SRCALPHA)
-            pygame.draw.rect(box, (18, 10, 14, 185), (0, 0, bw, 34), border_radius=8)
-            pygame.draw.rect(box, (*theme.ORANGE, 180), (0, 0, bw, 34), width=2, border_radius=8)
-            box.blit(badge_surf, (12, 8))
-            screen.blit(box, (18, 16))
+            # Pastille dorée sur "Boutique" si le joueur peut débloquer un nouveau skin
+            if has_affordable_locked_skin(self.app.save.data):
+                shop_rect = self._button_rects[2]
+                pygame.draw.circle(screen, theme.GOLD, (shop_rect.right - 10, shop_rect.top + 8), 6)
+                pygame.draw.circle(screen, theme.DARK_BG, (shop_rect.right - 10, shop_rect.top + 8), 6, 1)
 
-        # 4. Bandeau d'aides en bas de l'écran
+        # 5. Bandeau d'aides en bas de l'écran
         hints = [
             ("FLÈCHES", "Choisir"),
             ("ENTRÉE", "Valider"),
+            ("F11", "Plein écran"),
             ("M", "Son"),
         ]
         theme.draw_hints_bar(screen, self.hint_font, hints)

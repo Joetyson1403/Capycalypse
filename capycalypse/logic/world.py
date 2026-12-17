@@ -96,6 +96,7 @@ class World:
                 if "shield" in self.effects:              # bouclier actif : il absorbe le choc (T31)
                     del self.effects["shield"]
                     obstacle.active = False               # l'obstacle est détruit
+                    self.events.append("shield_break")    # permet à l'interface d'afficher un flash / feedback
                 else:
                     self.game_over = True
                     self.events.append("hit")                 # pour jouer un son (T36)

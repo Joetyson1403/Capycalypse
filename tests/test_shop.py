@@ -40,24 +40,27 @@ def test_echap_revient_au_menu(tmp_path):
 
 
 def test_acheter_un_skin_le_debloque_et_l_equipe(tmp_path):
-    app, shop = make_shop(tmp_path, coins=150)
-    press(shop, pygame.K_RIGHT)               # Classique → Doré (100 pièces)
+    gold_price = SKINS["gold"]["price"]
+    app, shop = make_shop(tmp_path, coins=gold_price + 50)
+    press(shop, pygame.K_RIGHT)               # Classique → Doré (Palier 1)
     press(shop, pygame.K_RETURN)
     assert app.save.data["coins"] == 50
     assert app.save.data["current_skin"] == "gold"
 
 
 def test_pas_assez_de_pieces(tmp_path):
+    gold_price = SKINS["gold"]["price"]
     app, shop = make_shop(tmp_path, coins=40)
     press(shop, pygame.K_RIGHT)
     press(shop, pygame.K_RETURN)
     assert app.save.data["coins"] == 40
     assert app.save.data["current_skin"] == "classic"
-    assert "60" in shop.message               # il manque 60 pièces
+    assert str(gold_price - 40) in shop.message
 
 
 def test_reprendre_un_skin_deja_debloque_est_gratuit(tmp_path):
-    app, shop = make_shop(tmp_path, coins=100)
+    gold_price = SKINS["gold"]["price"]
+    app, shop = make_shop(tmp_path, coins=gold_price)
     press(shop, pygame.K_RIGHT)
     press(shop, pygame.K_RETURN)              # achète le Doré
     press(shop, pygame.K_LEFT)
@@ -70,10 +73,18 @@ def test_reprendre_un_skin_deja_debloque_est_gratuit(tmp_path):
 
 
 def test_le_clic_achete_aussi(tmp_path):
-    app, shop = make_shop(tmp_path, coins=100)
+    gold_price = SKINS["gold"]["price"]
+    app, shop = make_shop(tmp_path, coins=gold_price)
     click = pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=shop.card_rects[1].center)
     shop.handle_event(click)
     assert app.save.data["current_skin"] == "gold"
+
+
+def test_les_paliers_de_skins_sont_strictement_croissants():
+    prices = [info["price"] for info in SKINS.values()]
+    assert prices == sorted(prices)
+    assert len(set(prices)) == len(prices)
+    assert prices[-1] >= 4000
 
 
 def test_la_partie_utilise_le_skin_choisi(tmp_path):

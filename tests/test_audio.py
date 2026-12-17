@@ -133,9 +133,14 @@ def test_le_choc_joue_un_son_avant_le_game_over(app):
     app.change_scene(scene)
     scene.world.obstacles.append(Missile(scene.world.player.x, scene.world.player.y))
 
-    # Agir
+    # Agir : choc immédiat → son joué et chute du capybara déclenchée
     scene.update(DT)
-
-    # Vérifier
     assert app.audio.played == ["hit"]
+    assert scene._dying is True
+
+    # Fin de la chute du capybara → passage sur l'écran Game Over
+    for _ in range(90):
+        if isinstance(app.scene, GameOverScene):
+            break
+        scene.update(DT)
     assert isinstance(app.scene, GameOverScene)
