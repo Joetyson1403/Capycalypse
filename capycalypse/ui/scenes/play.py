@@ -27,9 +27,6 @@ SPRITE_VARIANTS = {
     ],
     Coin: [
         ["coin_0.png", "coin_1.png", "coin_2.png", "coin_3.png"],
-        ["coin_cyan_0.png", "coin_cyan_1.png", "coin_cyan_2.png", "coin_cyan_3.png"],
-        ["coin_ruby_0.png", "coin_ruby_1.png", "coin_ruby_2.png", "coin_ruby_3.png"],
-        ["coin_emerald_0.png", "coin_emerald_1.png", "coin_emerald_2.png", "coin_emerald_3.png"],
     ],
     Bird: [
         ["bird_blue_0.png", "bird_blue_1.png"],
@@ -64,6 +61,8 @@ class PlayScene(Scene):
         self.world = World()                                                     # Tout l'état de la partie (T13)
         self.background = ScrollingBackground(make_placeholder_background())     # Fond qui défile (T14)
         self.alert_font = pygame.font.Font(None, 36)
+        self._entity_slots = {}                                                  # id(entity) -> index séquentiel
+        self._type_counters = {}                                                 # type(entity) -> compteur
 
     def update(self, dt):
         # 1. Lire les touches : get_pressed() est vrai tant que la touche est enfoncée.
@@ -80,14 +79,29 @@ class PlayScene(Scene):
             from capycalypse.ui.scenes.game_over import GameOverScene
             self.app.change_scene(GameOverScene(self.app, self.world))
 
+    def _slot_for(self, entity):
+        """Attribue un numéro séquentiel stable à chaque entité (évite id() % 2 == 0 en Python 64-bit)."""
+        key = id(entity)
+        if key not in self._entity_slots:
+            if len(self._entity_slots) > 400:
+                live_ids = {id(self.world.player)}
+                live_ids.update(id(c) for c in self.world.coins)
+                live_ids.update(id(o) for o in self.world.obstacles)
+                self._entity_slots = {k: v for k, v in self._entity_slots.items() if k in live_ids}
+            cls = type(entity)
+            idx = self._type_counters.get(cls, 0)
+            self._type_counters[cls] = idx + 1
+            self._entity_slots[key] = idx
+        return self._entity_slots[key]
+
     def _sprite_name_for(self, entity):
         """Choisit la variante et la frame d'animation courante pour une entité."""
         variants = SPRITE_VARIANTS.get(type(entity))
         if not variants:
             return SPRITES[type(entity)]
 
-        # Variante stable par instance (pas de clignotement de couleur d'une frame à l'autre)
-        variant = variants[id(entity) % len(variants)]
+        slot = self._slot_for(entity)
+        variant = variants[slot % len(variants)]
 
         # Vitesse et décalage d'animation selon le type d'entité
         fps = ANIM_FPS
@@ -96,10 +110,10 @@ class PlayScene(Scene):
             fps = 12 if entity.thrusting else 6
         elif isinstance(entity, Coin):
             fps = 7
-            phase = id(entity) % len(variant)
+            phase = slot % len(variant)
         elif isinstance(entity, Bird):
             fps = 7
-            phase = id(entity) % 2
+            phase = slot % 2
         elif isinstance(entity, (Missile, Meteor)):
             fps = 12
 

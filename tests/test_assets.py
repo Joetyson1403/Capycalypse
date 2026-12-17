@@ -57,3 +57,16 @@ def test_hitbox_missile_exclut_la_flamme():
     coque = Entity(missile.x + 20, missile.y + 10, 8, 8)
     assert missile.collides(flamme) is False
     assert missile.collides(coque) is True
+
+
+def test_toutes_les_variantes_apparaissent_en_jeu():
+    app = App()
+    scene = PlayScene(app)
+
+    missiles = [Missile(500, 100), Missile(600, 200)]
+    missile_sprites = {scene._sprite_name_for(m) for m in missiles}
+    assert len(missile_sprites) == 2
+
+    bombs = [AtomicBomb(500, 50), AtomicBomb(600, 50)]
+    bomb_sprites = {scene._sprite_name_for(b) for b in bombs}
+    assert len(bomb_sprites) == 2
