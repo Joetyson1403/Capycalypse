@@ -79,7 +79,7 @@ class World:
                     obstacle.active = False               # l'obstacle est détruit
                 else:
                     self.game_over = True
-                    self.events.append("Hits")
+                    self.events.append("hit")                 # pour jouer un son (T36)
 
     # Paliers des décors : (distance en mètres, nom du monde) (T34)
     STAGES = [

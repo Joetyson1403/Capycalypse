@@ -76,6 +76,12 @@ class PlayScene(Scene):
         self.world.update(dt)
         self.background.update(dt, self.world.speed, self.world.stage)     # Le fond suit la vitesse et le monde actuel (T34)
 
+        # 3. Jouer un son pour chaque message du monde, puis vider la liste (T36).
+        #    À faire avant le game over, sinon on n'entendrait pas le choc.
+        for event in self.world.events:
+            self.app.audio.play(event)
+        self.world.events.clear()
+
         # Vérifier si game over
         if self.world.game_over:
             from capycalypse.ui.scenes.game_over import GameOverScene
