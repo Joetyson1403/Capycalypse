@@ -5,7 +5,7 @@ from capycalypse.ui.background import ScrollingBackground, make_placeholder_back
 from capycalypse.ui.scenes.scene import Scene
 from capycalypse.logic.obstacles import AtomicBomb, Bird, Laser, LaserDrone, Meteor, Missile
 from capycalypse.logic.spawner import Spawner
-
+from capycalypse.ui.hud import Hud  # Import du HUD (affiche le score pendant la partie et nombre de pièces)
 
 class PlayScene(Scene):
     """Scène de jeu : relie le monde (logique) au clavier et à l'écran."""
@@ -14,6 +14,7 @@ class PlayScene(Scene):
         super().__init__(app)
         self.world = World()                                                     # Tout l'état de la partie (T13)
         self.background = ScrollingBackground(make_placeholder_background())     # Fond qui défile (T14)
+        self.hud = Hud()                                                         # Le score affiché pendant la partie et nombre de pièces
 
     def update(self, dt):
         # 1. Lire les touches : get_pressed() est vrai tant que la touche est enfoncée.
@@ -72,6 +73,8 @@ class PlayScene(Scene):
                 pygame.draw.rect(screen, (150, 150, 170), (obstacle.x, obstacle.y, obstacle.width, obstacle.height))
                 # Base au sol, toujours affichée : même rectangle gris que le drone
                 pygame.draw.rect(screen, (150, 150, 170), obstacle.base_rect())
+        # Dessiner le Hud (score affiché pendant la partie)
+        self.hud.draw(screen, self.world)
     
     def stop(self):
         # TODO : A revoir car pas arret sur image mais création du début de la scène de test
