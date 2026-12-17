@@ -6,6 +6,7 @@ from capycalypse import config
 from capycalypse.logic.coin import Coin
 from capycalypse.logic.entity import Entity
 from capycalypse.logic.obstacles import AtomicBomb, Bird, Laser, LaserDrone, Meteor, Missile
+from capycalypse.logic.powerups import DoubleCoins, Magnet, Shield
 from capycalypse.ui import assets
 from capycalypse.ui.app import App
 from capycalypse.ui.scenes.play import PlayScene, SPRITES, SPRITE_VARIANTS
@@ -29,6 +30,7 @@ def test_play_scene_dessine_toutes_les_entites_et_animations_sans_erreur():
     app = App()
     scene = PlayScene(app)
     scene.world.coins.append(Coin(300, 200))
+    scene.world.powerups.extend([Shield(350, 200), DoubleCoins(400, 200), Magnet(450, 200)])
 
     laser_active = Laser(0, 250)
     laser_active.update(1.5, 0)

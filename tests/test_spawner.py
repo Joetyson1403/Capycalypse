@@ -6,6 +6,7 @@ import random
 
 from capycalypse import config
 from capycalypse.logic.obstacles import AtomicBomb, Bird, Laser, LaserDrone, Meteor, Missile
+from capycalypse.logic.powerups import DoubleCoins, Magnet, Shield
 from capycalypse.logic.spawner import Spawner
 
 DT = 1 / 60  # une image à 60 FPS
@@ -19,6 +20,7 @@ class FakeWorld:
         self.speed = config.START_SPEED
         self.obstacles = []
         self.coins = []  # le Spawner y ajoute les groupes de pièces (T22)
+        self.powerups = []  # le Spawner y ajoute les bonus (T32)
         self.score = 0  # le Spawner l'utilise pour la difficulté (T29)
 
 
@@ -182,6 +184,31 @@ def test_les_6_sortes_d_obstacles_apparaissent():
     # Vérifier : chaque sorte apparaît au moins une fois (T28)
     for obstacle_class in [Bird, Missile, Meteor, AtomicBomb, Laser, LaserDrone]:
         assert any(type(o) == obstacle_class for o in obstacles)
+
+
+def test_les_bonus_apparaissent_regulierement():
+    # Préparer
+    spawner = Spawner(random.Random(42))
+    world = FakeWorld()
+
+    # Agir : 2 minutes de jeu
+    for _ in range(60 * 120):
+        spawner.update(DT, world)
+
+    # Vérifier : un bonus toutes les 8 à 15 secondes (+ l'attente d'une place entre deux obstacles)
+    assert 6 <= len(world.powerups) <= 15
+
+
+def test_les_3_bonus_apparaissent():
+    # Préparer
+    spawner = Spawner(random.Random(42))
+
+    # Agir
+    powerups = [spawner.create_powerup() for _ in range(50)]
+
+    # Vérifier : les 3 sortes sont là, et chaque bonus commence à droite de l'écran
+    assert {type(p) for p in powerups} == {Shield, DoubleCoins, Magnet}
+    assert all(p.x >= config.WIDTH for p in powerups)
 
 
 def test_meme_graine_meme_hasard():

@@ -1,6 +1,11 @@
+import math
+
 from capycalypse import config
 from capycalypse.logic.player import Player
 from capycalypse.logic.spawner import Spawner
+
+MAGNET_RADIUS = 250                           # l'aimant attire les pièces à moins de 250 px (T32)
+MAGNET_SPEED = 900                            # vitesse des pièces attirées, en pixels/seconde
 
 
 def speed_at(time):
@@ -45,12 +50,26 @@ class World:
         # On garde seulement les obstacles encore actifs (pas sortis de l'écran)
         self.obstacles = [o for o in self.obstacles if o.active]   # Fabreique une nouvelle liste avec chaque obstable o de la liste, seulement si o.active est vrai
 
+        # Aimant (T32) : les pièces proches avancent vers le joueur
+        if "magnet" in self.effects:
+            for coin in self.coins:
+                dx = self.player.x - coin.x
+                dy = self.player.y - coin.y
+                distance = math.hypot(dx, dy)             # Pythagore : racine(dx² + dy²)
+                if 0 < distance < MAGNET_RADIUS:
+                    # dx / distance et dy / distance : la direction, avec une longueur de 1
+                    coin.x += dx / distance * MAGNET_SPEED * dt
+                    coin.y += dy / distance * MAGNET_SPEED * dt
+
         # Pièces (T23) : elles avancent, puis on regarde si le joueur les touche
         for coin in self.coins:
             coin.update(dt, self.speed)
             if coin.active and self.player.collides(coin):
                 coin.active = False                       # ramassée : elle disparaît
-                self.coins_collected += coin.value        # le compteur augmente
+                value = coin.value
+                if "double" in self.effects:              # pièces x2 (T32)
+                    value = value * 2
+                self.coins_collected += value             # le compteur augmente
                 self.events.append("coin")                # pour jouer un son plus tard (T36)
 
         # On garde seulement les pièces actives (ni ramassées, ni sorties de l'écran)

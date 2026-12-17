@@ -4,6 +4,7 @@ from capycalypse import config
 from capycalypse.logic.coin import Coin
 from capycalypse.logic.obstacles import AtomicBomb, Bird, Laser, LaserDrone, Meteor, Missile
 from capycalypse.logic.player import Player
+from capycalypse.logic.powerups import DoubleCoins, Magnet, PowerUp, Shield
 from capycalypse.logic.world import World
 from capycalypse.ui import assets
 from capycalypse.ui.background import EvolvingBackground, ScrollingBackground, make_placeholder_background
@@ -20,6 +21,9 @@ SPRITES = {
     Meteor: "meteor_fire_0.png",
     AtomicBomb: "atomic_bomb_green_0.png",
     LaserDrone: "laser_drone_0.png",
+    Shield: "shield_0.png",
+    DoubleCoins: "double_coins_0.png",
+    Magnet: "magnet_0.png",
 }
 
 # Variantes visuelles et frames d'animation par classe d'entité
@@ -49,6 +53,15 @@ SPRITE_VARIANTS = {
     ],
     LaserDrone: [
         ["laser_drone_0.png", "laser_drone_1.png"],
+    ],
+    Shield: [
+        ["shield_0.png", "shield_1.png"],
+    ],
+    DoubleCoins: [
+        ["double_coins_0.png", "double_coins_1.png"],
+    ],
+    Magnet: [
+        ["magnet_0.png", "magnet_1.png"],
     ],
 }
 
@@ -98,6 +111,7 @@ class PlayScene(Scene):
                 live_ids = {id(self.world.player)}
                 live_ids.update(id(c) for c in self.world.coins)
                 live_ids.update(id(o) for o in self.world.obstacles)
+                live_ids.update(id(p) for p in self.world.powerups)
                 self._entity_slots = {k: v for k, v in self._entity_slots.items() if k in live_ids}
             cls = type(entity)
             idx = self._type_counters.get(cls, 0)
@@ -127,6 +141,8 @@ class PlayScene(Scene):
             phase = slot % 2
         elif isinstance(entity, (Missile, Meteor)):
             fps = 12
+        elif isinstance(entity, PowerUp):
+            fps = 4
 
         frame_index = (int(self.world.time * fps) + phase) % len(variant)
         return variant[frame_index]
@@ -189,6 +205,9 @@ class PlayScene(Scene):
 
         for coin in self.world.coins:
             self.draw_entity(screen, coin)
+
+        for powerup in self.world.powerups:                                # Les bonus (T32)
+            self.draw_entity(screen, powerup)
 
         self.trail.draw(screen)                                            # Traînée dessinée AVANT le capybara (derrière lui) (T35)
         self.draw_entity(screen, self.world.player)                        # Le capybara
