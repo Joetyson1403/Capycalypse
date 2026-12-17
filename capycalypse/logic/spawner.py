@@ -9,14 +9,14 @@ from capycalypse.logic.powerups import DoubleCoins, Magnet, Shield
 # Les bonus qui peuvent apparaître (même chance pour chacun)
 POWERUP_TYPES = [Shield, DoubleCoins, Magnet]
 
-# Déblocage des obstacles : (score en mètres, classe), du plus facile au plus difficile
+# Déblocage des obstacles : (score en mètres, classe), progression logique sur les 3 mondes
 UNLOCKS = [
-    (0, Bird),
-    (100, Missile),
-    (200, Meteor),
-    (350, AtomicBomb),
-    (500, Laser),
-    (1000, LaserDrone),
+    (0, Bird),            # Début sur Terre : prise en main avec les oiseaux
+    (150, Missile),       # Terre : premiers missiles avec alerte clignotante
+    (350, Meteor),        # Terre : météorites en diagonale
+    (600, AtomicBomb),    # Terre : bombes atomiques en chute libre
+    (950, Laser),         # Arrivée dans le Ciel : lasers horizontaux
+    (1400, LaserDrone),   # Ciel → Univers : drones laser à double rayon
 ]
 
 
@@ -95,7 +95,8 @@ class Spawner:
         if obstacle_class == Missile:
             lowest = ground_top - config.MISSILE_HEIGHT
             y = self.rng.uniform(0, lowest)
-            return Missile(config.WIDTH, y)
+            # Départ hors écran à droite pour laisser le temps à l'alerte clignotante de prévenir le joueur
+            return Missile(config.WIDTH + config.MISSILE_WARNING_OFFSET, y)
 
         if obstacle_class == Meteor:
             # Elle part à droite, dans le quart du haut...
