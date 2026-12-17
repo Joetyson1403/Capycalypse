@@ -12,7 +12,7 @@ from capycalypse.ui.scenes.scene import Scene
 class MenuScene(Scene):
     """Menu principal illustré (écran titre CAPYCALYPSE en flammes + braises animées)."""
 
-    OPTIONS = ["Jouer", "Meilleur score", "Quitter"]                # Les choix affichés, dans l'ordre
+    OPTIONS = ["Jouer", "Meilleur score", "Boutique", "Quitter"]    # Les choix affichés, dans l'ordre
 
     def __init__(self, app):
         super().__init__(app)                                       # Appelle le __init__ de Scene → self.app = app
@@ -36,7 +36,7 @@ class MenuScene(Scene):
         self._modal_veil = pygame.Surface((config.WIDTH, config.HEIGHT), pygame.SRCALPHA)
         self._modal_veil.fill((12, 6, 12, 165))
 
-        # Rectangles cliquables des 3 boutons (placés proprement sous le sous-titre)
+        # Rectangles cliquables des boutons (placés proprement sous le sous-titre)
         self._button_rects = self._build_button_rects()
 
     def _create_embers(self, count):
@@ -55,10 +55,10 @@ class MenuScene(Scene):
         ]
 
     def _build_button_rects(self):
-        """Calcule les rectangles centrés des 3 boutons sous le logo CAPYCALYPSE."""
-        btn_w, btn_h = 340, 46
-        start_y = 482
-        gap = 56
+        """Calcule les rectangles centrés des boutons sous le logo CAPYCALYPSE."""
+        btn_w, btn_h = 340, 38
+        start_y = 479
+        gap = 45
         x = (config.WIDTH - btn_w) // 2
         return [pygame.Rect(x, start_y + i * gap, btn_w, btn_h) for i in range(len(self.OPTIONS))]
 
@@ -115,7 +115,10 @@ class MenuScene(Scene):
                 self.app.change_scene(PlayScene(self.app))          # Lance directement la partie ensuite
         elif self.selected == 1:                                    # "Meilleur score" (T27)
             self.showing_best_score = True                          # draw() affichera l'écran du record
-        elif self.selected == 2:                                    # "Quitter"
+        elif self.selected == 2:                                    # "Boutique" (T44)
+            from capycalypse.ui.scenes.shop import ShopScene        # Import ici : évite l'import circulaire
+            self.app.change_scene(ShopScene(self.app))
+        elif self.selected == 3:                                    # "Quitter"
             self.app.running = False                                # Arrête la boucle du jeu → ferme la fenêtre
 
     def _draw_best_score_card(self, screen):
@@ -156,7 +159,7 @@ class MenuScene(Scene):
         for ember in self._embers:
             pygame.draw.rect(screen, ember["color"], (round(ember["x"]), round(ember["y"]), ember["size"], ember["size"]))
 
-        # 3. Soit la carte du record, soit le panneau des 3 boutons centré sous le sous-titre
+        # 3. Soit la carte du record, soit le panneau des boutons centré sous le sous-titre
         if self.showing_best_score:
             self._draw_best_score_card(screen)
         else:
