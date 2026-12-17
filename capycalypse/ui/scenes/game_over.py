@@ -1,54 +1,75 @@
 import pygame
 
-from capycalypse.ui.scenes.scene import Scene
 from capycalypse import config
+from capycalypse.ui.scenes.scene import Scene
 
-# Classe pour l'écran de fin de jeu (Game Over)
+
 class GameOverScene(Scene):
+    """Écran de fin de partie : affiche le score, le record et propose Rejouer / Menu / Quitter."""
 
-    # Tableau des 3 options pour les 3 boutons
-    OPTIONS = ["Rejouer", "Menu", "Quitter"]                # Les choix affichés, dans l'ordre
+    OPTIONS = ["Rejouer", "Menu", "Quitter"]
 
     def __init__(self, app, world):
         super().__init__(app)
         self.world = world
-        self.font = pygame.font.Font(None, 64)
+        self.title_font = pygame.font.Font(None, 76)
+        self.font = pygame.font.Font(None, 56)
+        self.info_font = pygame.font.Font(None, 44)
         self.selected = 0
 
-    # Ecouter les touches pressées sur le clavier
+        # Enregistre le score (renvoie True si nouveau record) et cumule les pièces (T27)
+        self.new_record = app.save.submit_score(world.score)
+        app.save.data["coins"] += world.coins_collected
+        app.save.save()
+
     def handle_event(self, event):
-        if event.type != pygame.KEYDOWN:                            # On ne réagit qu'aux touches appuyées
+        if event.type != pygame.KEYDOWN:
             return
-        if event.key == pygame.K_DOWN:                              # Flèche bas : choix suivant
-            self.selected = (self.selected + 1) % len(self.OPTIONS) # % : après le dernier, revient au premier car OPTIONS vaut 3
-        elif event.key == pygame.K_UP:                              # Flèche haut : choix précédent
-            self.selected = (self.selected - 1) % len(self.OPTIONS) # % : avant le premier, va au dernier
-        elif event.key == pygame.K_RETURN:                          # ENTRÉE : valide le choix
+        if event.key == pygame.K_DOWN:
+            self.selected = (self.selected + 1) % len(self.OPTIONS)
+        elif event.key == pygame.K_UP:
+            self.selected = (self.selected - 1) % len(self.OPTIONS)
+        elif event.key in (pygame.K_RETURN, pygame.K_SPACE):
+            self.choose()
+        elif event.key == pygame.K_r:
+            self.selected = 0
+            self.choose()
+        elif event.key == pygame.K_ESCAPE:
+            self.selected = 1
             self.choose()
 
-    # Choisir les options
     def choose(self):
         if self.selected == 0:                                      # "Rejouer"
             from capycalypse.ui.scenes.play import PlayScene
             self.app.change_scene(PlayScene(self.app))
-        elif self.selected == 1:                                    # Retour au menu
+        elif self.selected == 1:                                    # "Menu"
             from capycalypse.ui.scenes.menu import MenuScene
             self.app.change_scene(MenuScene(self.app))
         elif self.selected == 2:                                    # "Quitter"
-            self.app.running = False                                # Arrête la boucle du jeu → ferme la fenêtre
+            self.app.running = False
 
-    # Dessiner à l'écran
     def draw(self, screen):
-        screen.fill((28, 23, 24))                                   # Fond gris très foncé
-        meters = int(self.world.distance_px / config.PIXELS_PER_METER)   # Pixels en mètres
-        self.text(screen, "Game Over", 140, (232, 38, 43))          # Titre rouge
-        self.text(screen, f"Score : {meters} m", 210, (255, 255, 255))   # Score en blanc
-        for i, option in enumerate(self.OPTIONS):                   # enumerate donne l'index (i) ET le texte
-            color = (255, 210, 63) if i == self.selected else (255, 255, 255)   # Jaune si sélectionné, sinon blanc
-            self.text(screen, option, 320 + i * 80, color)          # Un choix tous les 80 px
+        screen.fill((28, 23, 24))
+        self.text(screen, "Game Over", 110, (232, 38, 43), self.title_font)
+        self.text(
+            screen,
+            f"Score : {self.world.score} m   ·   Pièces : {self.world.coins_collected}",
+            185,
+            (255, 255, 255),
+            self.info_font,
+        )
 
-    def text(self, screen, message, y, color):
-        image = self.font.render(message, True, color)              # Transforme le texte en image
-        screen.blit(image, image.get_rect(center=(config.WIDTH // 2, y)))   # Centré horizontalement
+        if self.new_record:
+            self.text(screen, "Nouveau record !", 240, (255, 210, 63), self.info_font)
+        else:
+            best = self.app.save.data["best_score"]
+            self.text(screen, f"Meilleur score : {best} m", 240, (185, 185, 195), self.info_font)
 
+        for i, option in enumerate(self.OPTIONS):
+            color = (255, 210, 63) if i == self.selected else (255, 255, 255)
+            self.text(screen, option, 355 + i * 80, color, self.font)
 
+    def text(self, screen, message, y, color, font=None):
+        used_font = font or self.font
+        image = used_font.render(message, True, color)
+        screen.blit(image, image.get_rect(center=(config.WIDTH // 2, y)))
