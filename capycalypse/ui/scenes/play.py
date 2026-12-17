@@ -6,7 +6,7 @@ from capycalypse.logic.obstacles import AtomicBomb, Bird, Laser, LaserDrone, Met
 from capycalypse.logic.player import Player
 from capycalypse.logic.powerups import DoubleCoins, Magnet, PowerUp, Shield
 from capycalypse.logic.world import World
-from capycalypse.ui import assets
+from capycalypse.ui import assets, theme
 from capycalypse.ui.background import EvolvingBackground, ScrollingBackground, make_placeholder_background
 from capycalypse.ui.hud import Hud                                           # Affiche le score et les pièces pendant la partie (T25)
 from capycalypse.ui.scenes.scene import Scene
@@ -69,7 +69,9 @@ ANIM_FPS = 8
 
 
 class PlayScene(Scene):
-    """Scène de jeu : relie le monde (logique) au clavier et à l'écran."""
+    """Scène de jeu : relie le monde (logique) au clavier et à l'écran (avec menu Pause)."""
+
+    PAUSE_OPTIONS = ["Reprendre", "Recommencer", "Menu"]                         # Choix affichés dans le menu Pause
 
     def __init__(self, app):
         super().__init__(app)
@@ -81,7 +83,78 @@ class PlayScene(Scene):
         self._entity_slots = {}                                                  # id(entity) -> index séquentiel
         self._type_counters = {}                                                 # type(entity) -> compteur
 
+        # État et ressources graphiques du menu Pause
+        self.paused = False                                                      # True quand la partie est figée
+        self.pause_selected = 0                                                  # Option sélectionnée dans la pause
+        self.pause_title_font = pygame.font.Font(None, 76)
+        self.pause_font = pygame.font.Font(None, 42)
+        self.pause_hint_font = pygame.font.Font(None, 24)
+        self._pause_veil = pygame.Surface((config.WIDTH, config.HEIGHT), pygame.SRCALPHA)
+        self._pause_veil.fill((12, 8, 16, 165))
+        self._pause_button_rects = self._build_pause_button_rects()
+
+    def _build_pause_button_rects(self):
+        """Calcule les rectangles centrés des 3 boutons du menu Pause."""
+        btn_w, btn_h = 320, 54
+        start_y = 312
+        gap = 68
+        x = (config.WIDTH - btn_w) // 2
+        return [pygame.Rect(x, start_y + i * gap, btn_w, btn_h) for i in range(len(self.PAUSE_OPTIONS))]
+
+    def toggle_pause(self):
+        """Met la partie en pause ou la reprend."""
+        self.paused = not self.paused
+        if self.paused:
+            self.pause_selected = 0                                              # Revient sur "Reprendre" à chaque ouverture
+            self.world.player.thrusting = False
+
+    def _choose_pause_option(self):
+        """Exécute l'option sélectionnée dans le menu Pause."""
+        if self.pause_selected == 0:                                             # "Reprendre"
+            self.paused = False
+        elif self.pause_selected == 1:                                           # "Recommencer"
+            self.app.change_scene(PlayScene(self.app))
+        elif self.pause_selected == 2:                                           # "Menu"
+            from capycalypse.ui.scenes.menu import MenuScene
+            self.app.change_scene(MenuScene(self.app))
+
+    def handle_event(self, event):
+        """Gère l'ouverture/fermeture de la pause (P ou ÉCHAP) et sa navigation."""
+        if event.type == pygame.KEYDOWN and event.key in (pygame.K_ESCAPE, pygame.K_p):
+            self.toggle_pause()
+            return
+
+        if not self.paused:
+            return
+
+        # Navigation souris dans le menu Pause
+        if event.type == pygame.MOUSEMOTION:
+            for i, rect in enumerate(self._pause_button_rects):
+                if rect.collidepoint(event.pos):
+                    self.pause_selected = i
+            return
+
+        if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+            for i, rect in enumerate(self._pause_button_rects):
+                if rect.collidepoint(event.pos):
+                    self.pause_selected = i
+                    self._choose_pause_option()
+                    return
+
+        # Navigation clavier dans le menu Pause
+        if event.type == pygame.KEYDOWN:
+            if event.key == pygame.K_DOWN:
+                self.pause_selected = (self.pause_selected + 1) % len(self.PAUSE_OPTIONS)
+            elif event.key == pygame.K_UP:
+                self.pause_selected = (self.pause_selected - 1) % len(self.PAUSE_OPTIONS)
+            elif event.key in (pygame.K_RETURN, pygame.K_SPACE):
+                self._choose_pause_option()
+
     def update(self, dt):
+        # En pause : on fige complètement le jeu (physique, décor, traînée et temps)
+        if self.paused:
+            return
+
         # 1. Lire les touches : get_pressed() est vrai tant que la touche est enfoncée.
         keys = pygame.key.get_pressed()
         mouse_down = pygame.mouse.get_pressed()[0]                         # [0] = clic gauche
@@ -258,6 +331,33 @@ class PlayScene(Scene):
             # Rouge : touche = perdu. Jaune : pas encore dangereux (avertissement du laser)
             outline(obstacle, (255, 0, 0) if obstacle.is_dangerous() else (255, 255, 0))
         outline(self.world.player, (0, 255, 0))                            # Vert : le capybara
+        if self.paused:
+            self._draw_pause_overlay(screen)                               # Voile et panneau Pause par-dessus la partie figée
+        else:
+            # Rappel discret des raccourcis Pause et Son en bas à droite
+            hint = self.pause_hint_font.render("P / ÉCHAP : Pause   ·   M : Son", True, (220, 212, 216))
+            screen.blit(hint, (config.WIDTH - hint.get_width() - 18, config.HEIGHT - 28))
+
+    def _draw_pause_overlay(self, screen):
+        """Dessine l'écran de pause par-dessus la partie figée dans le thème du jeu."""
+        screen.blit(self._pause_veil, (0, 0))
+        cx = config.WIDTH // 2
+
+        panel_rect = (cx - 210, 178, 420, 355)
+        theme.draw_panel(screen, panel_rect, border_color=theme.ORANGE)
+
+        theme.draw_text_shadow(screen, self.pause_title_font, "PAUSE", theme.ORANGE, (cx, 238), offset=(3, 4))
+        pygame.draw.line(screen, theme.ORANGE, (cx - 120, 276), (cx + 120, 276), 2)
+
+        for i, (label, rect) in enumerate(zip(self.PAUSE_OPTIONS, self._pause_button_rects)):
+            theme.draw_button(screen, self.pause_font, label, rect, selected=(i == self.pause_selected))
+
+        theme.draw_hints_bar(screen, self.pause_hint_font, [
+            ("P / ÉCHAP", "Reprendre"),
+            ("FLÈCHES", "Choisir"),
+            ("ENTRÉE", "Valider"),
+            ("M", "Son"),
+        ])
 
     def stop(self):
         # TODO : A revoir car pas arret sur image mais création du début de la scène de test

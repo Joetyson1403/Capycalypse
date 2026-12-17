@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Manifeste MSIX pour publier Capycalypse sur le Microsoft Store.
+     Avant de soumettre sur Partner Center, remplace Name et Publisher par les valeurs
+     fournies dans Partner Center > Identité du produit. -->
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  IgnorableNamespaces="uap rescap">
+
+  <Identity
+    Name="CapycalypseTeam.Capycalypse"
+    Publisher="CN=REMPLACER-PAR-TON-PUBLISHER-ID-PARTNER-CENTER"
+    Version="1.0.0.0"
+    ProcessorArchitecture="x64" />
+
+  <Properties>
+    <DisplayName>Capycalypse</DisplayName>
+    <PublisherDisplayName>Capycalypse Team</PublisherDisplayName>
+    <Logo>Assets\StoreLogo.png</Logo>
+  </Properties>
+
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+
+  <Resources>
+    <Resource Language="fr-fr" />
+  </Resources>
+
+  <Applications>
+    <Application
+      Id="Capycalypse"
+      Executable="app\Capycalypse.exe"
+      EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements
+        DisplayName="Capycalypse"
+        Description="Jeu d'arcade endless runner en pixel art : fuis l'apocalypse avec un capybara propulsé par un arc-en-ciel !"
+        BackgroundColor="#1C1718"
+        Square150x150Logo="Assets\Square150x150Logo.png"
+        Square44x44Logo="Assets\Square44x44Logo.png">
+        <uap:DefaultTile Wide310x150Logo="Assets\Wide310x150Logo.png" />
+        <uap:SplashScreen Image="Assets\SplashScreen.png" BackgroundColor="#1C1718" />
+      </uap:VisualElements>
+    </Application>
+  </Applications>
+
+  <Capabilities>
+    <rescap:Capability Name="runFullTrust" />
+  </Capabilities>
+</Package>

@@ -1,9 +1,9 @@
 # capycalypse/ui/assets.py
-from pathlib import Path
-
 import pygame
 
-ASSETS_DIR = Path(__file__).resolve().parent.parent.parent / "assets"
+from capycalypse.paths import assets_dir
+
+ASSETS_DIR = assets_dir()
 _cache = {}
 
 
